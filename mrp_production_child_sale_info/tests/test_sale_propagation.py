@@ -126,6 +126,15 @@ class TestSalePropagation(TransactionCase):
         self.assertEqual(productions.sale_line_id, order.order_line)
         for production in productions:
             self.assertIn(order, production.reference_ids.sale_ids)
+        parent_mo = productions.filtered(lambda mo: mo.product_id == parent)
+        child_mo = productions.filtered(lambda mo: mo.product_id == child)
+        self.assertEqual(order.mrp_production_count, 1)
+        self.assertEqual(order.mrp_production_ids, parent_mo)
+        self.assertEqual(parent_mo._get_children(), child_mo)
+        self.assertEqual(child_mo._get_sources(), parent_mo)
+        for production in productions:
+            self.assertEqual(production.reference_ids, order.stock_reference_ids)
+        self.assertEqual(order.stock_reference_ids.production_ids, productions)
         purchase_line = self.env["purchase.order.line"].search(
             [("product_id", "=", bought.id)]
         )
@@ -143,6 +152,9 @@ class TestSalePropagation(TransactionCase):
             purchase_lines.sale_line_id, order.order_line | second.order_line
         )
         self.assertTrue(all(line.product_qty == 1 for line in purchase_lines))
+        self.assertFalse(order.stock_reference_ids & second.stock_reference_ids)
+        self.assertFalse(order.mrp_production_ids & second.mrp_production_ids)
+        self.assertEqual(second.mrp_production_count, 1)
         # Confirm two sales together too: buy procurements must remain separate
         # even before _find_candidate() is called.
         third, fourth = order.copy(), order.copy()
@@ -176,3 +188,155 @@ class TestSalePropagation(TransactionCase):
         self.assertFalse(receipts.sale_line_id)
         self.assertEqual(order.order_line.qty_delivered, 0)
         self.assertEqual(second.order_line.qty_delivered, 0)
+
+
+    def test_explicit_references_preserve_existing_sales(self):
+        partner = self.env["res.partner"].create({"name": "Reference customer"})
+        product = self.env["product.product"].create(
+            {"name": "Reference assembly", "is_storable": True}
+        )
+        order, existing, unrelated = self.env["sale.order"].create(
+            [{"partner_id": partner.id} for _ in range(3)]
+        )
+        line = self.env["sale.order.line"].create(
+            {"order_id": order.id, "product_id": product.id, "product_uom_qty": 1}
+        )
+        reference, extra, other = self.env["stock.reference"].create(
+            [
+                {"name": "Existing", "sale_ids": [Command.link(existing.id)]},
+                {"name": "Extra"},
+                {"name": "Unrelated", "sale_ids": [Command.link(unrelated.id)]},
+            ]
+        )
+        production = self.env["mrp.production"].create(
+            {
+                "product_id": product.id,
+                "product_qty": 1,
+                "sale_line_id": line.id,
+                "reference_ids": [Command.set((reference | extra).ids)],
+            }
+        )
+        self.assertEqual(production.reference_ids, reference | extra)
+        self.assertEqual(reference.sale_ids, existing | order)
+        self.assertEqual(extra.sale_ids, order)
+        self.assertEqual(order.stock_reference_ids, reference | extra)
+        self.assertEqual(existing.stock_reference_ids, reference)
+        self.assertEqual(other.sale_ids, unrelated)
+        self.assertEqual(unrelated.stock_reference_ids, other)
+        self.assertNotIn(production, unrelated.mrp_production_ids)
+        self.assertEqual(order.mrp_production_ids, production)
+        self.assertEqual(order.mrp_production_count, 1)
+
+    def test_mts_else_mto_multicompany(self):
+        # Each company gets its own products, routes and orders. A fresh
+        # product for each stock scenario avoids reservations from other cases.
+        first_company = self.env.company
+        second_company = self.env["res.company"].sudo().create(
+            {"name": "MRP traceability second company"}
+        )
+        orders = self.env["sale.order"]
+        for company in first_company | second_company:
+            e = self.env["sale.order"].sudo().with_company(company).with_context(
+                allowed_company_ids=[company.id]
+            ).env
+            warehouse = e["stock.warehouse"].search(
+                [("company_id", "=", company.id)], limit=1
+            )
+            if not warehouse:
+                warehouse = e["stock.warehouse"].create(
+                    {"name": "MRP test warehouse", "code": "MRPT", "company_id": company.id}
+                )
+            warehouse.write(
+                {"delivery_steps": "ship_only", "manufacture_steps": "mrp_one_step"}
+            )
+            mto = e.ref("stock.route_warehouse0_mto")
+            mto.active = True
+            warehouse.mto_pull_id.procure_method = "mts_else_mto"
+            manufacture = warehouse.manufacture_pull_id.route_id
+            partner = e["res.partner"].create({"name": "Hybrid MTO customer"})
+
+            for available, expected in ((0, 2), (1, 1), (2, 0)):
+                with self.subTest(company=company.id, available=available):
+                    def make_product(name, routes):
+                        return e["product.product"].create(
+                            {
+                                "name": name,
+                                "company_id": company.id,
+                                "is_storable": True,
+                                "route_ids": [Command.set(routes.ids)],
+                            }
+                        )
+
+                    routes = mto | manufacture
+                    parent = make_product("Hybrid assembly", routes)
+                    child = make_product("Hybrid subassembly", routes)
+                    raw = make_product("Hybrid raw material", e["stock.route"])
+                    for final, component in ((parent, child), (child, raw)):
+                        e["mrp.bom"].create(
+                            {
+                                "product_tmpl_id": final.product_tmpl_id.id,
+                                "company_id": company.id,
+                                "product_qty": 1,
+                                "bom_line_ids": [
+                                    Command.create(
+                                        {"product_id": component.id, "product_qty": 1}
+                                    )
+                                ],
+                            }
+                        )
+                    if available:
+                        e["stock.quant"]._update_available_quantity(
+                            parent, warehouse.lot_stock_id, available
+                        )
+                    order = e["sale.order"].create(
+                        {
+                            "partner_id": partner.id,
+                            "company_id": company.id,
+                            "warehouse_id": warehouse.id,
+                            "order_line": [
+                                Command.create(
+                                    {"product_id": parent.id, "product_uom_qty": 2}
+                                )
+                            ],
+                        }
+                    )
+                    order.action_confirm()
+                    self.assertIn(
+                        warehouse.mto_pull_id,
+                        order.order_line.move_ids.rule_id,
+                    )
+                    productions = e["mrp.production"].search(
+                        [("product_id", "in", (parent | child).ids)]
+                    )
+                    if expected:
+                        main = productions.filtered(lambda mo: mo.product_id == parent)
+                        sub = productions.filtered(lambda mo: mo.product_id == child)
+                        self.assertEqual(len(main), 1)
+                        self.assertEqual(len(sub), 1)
+                        self.assertEqual(main.product_qty, expected)
+                        self.assertEqual(sub.product_qty, expected)
+                        self.assertEqual(main._get_children(), sub)
+                        self.assertEqual(sub._get_sources(), main)
+                        self.assertEqual(order.mrp_production_ids, main)
+                        self.assertEqual(order.mrp_production_count, 1)
+                        self.assertEqual(productions.company_id, company)
+                        self.assertEqual(productions.sale_line_id, order.order_line)
+                        self.assertEqual(
+                            order.stock_reference_ids.production_ids, productions
+                        )
+                        for production in productions:
+                            self.assertEqual(
+                                production.reference_ids, order.stock_reference_ids
+                            )
+                            self.assertEqual(production.reference_ids.sale_ids, order)
+                    else:
+                        self.assertFalse(productions)
+                        self.assertEqual(order.mrp_production_count, 0)
+                        self.assertFalse(order.stock_reference_ids.production_ids)
+                    # Compare IDs, since the current environment may be
+                    # restricted to a different company from earlier orders.
+                    self.assertFalse(
+                        set(order.stock_reference_ids.ids)
+                        & set(orders.sudo().stock_reference_ids.ids)
+                    )
+                    orders |= self.env["sale.order"].browse(order.id)

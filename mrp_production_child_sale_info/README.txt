@@ -23,3 +23,15 @@ OF padre/hija y compras, incluyendo varias ventas del mismo componente.
 
 No atribuye una venta a componentes repuestos por stock/MTS: si se agrupan
 necesidades de varias ventas no hay correspondencia exclusiva garantizada.
+
+Regresión 19.0.1.0.5: los tests verifican el botón inteligente de fabricación,
+las relaciones padre/hija, las referencias inversas, la conservación de otras
+ventas ya asociadas a referencias explícitas y el flujo híbrido MTS/MTO en dos
+compañías (sin existencias, existencias parciales y suficientes).
+
+Se conserva create(): Odoo 19 genera una referencia para una OF manual sin
+referencias explícitas, pero no enlaza por sí mismo su sale_line_id a la venta.
+En un aprovisionamiento MTO normal, las referencias ya llegan desde la venta.
+Una referencia compartida representa una relación comercial compartida: el
+módulo no elimina las ventas que ya estén vinculadas a ella. No se reconstruyen
+referencias históricas ni jerarquías migradas en el flujo de creación del addon.
