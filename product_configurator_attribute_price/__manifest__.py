@@ -1,6 +1,6 @@
 {
     "name": "Product Configurator Attribute Price",
-    "version": "19.0.5.4.0",
+    "version": "19.0.5.4.1",
     "category": "Manufacturing",
     "summary": """Configura precios dinámicos con fórmulas en atributos de producto""",
     "author": "Antonio Caballero",
@@ -10,7 +10,6 @@
     "data": [
         "views/product_template_attribute_value_view.xml",
         "views/sale_order_line_view.xml",
-        "security/ir.model.access.csv",
     ],
     "installable": True,
     "license": "AGPL-3",

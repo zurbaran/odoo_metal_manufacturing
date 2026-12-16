@@ -41,6 +41,7 @@ class TestDescriptionGeneration(TransactionCase):
         cls.order = cls.env["sale.order"].create({"partner_id": partner.id})
 
     def test_description_contains_custom_attribute(self):
+        self.product_template.description_sale = "Texto comercial"
         line = self.env["sale.order.line"].create(
             {
                 "order_id": self.order.id,
@@ -59,3 +60,4 @@ class TestDescriptionGeneration(TransactionCase):
         line._compute_name()
 
         self.assertIn("Alto: mmA: 1456", line.name)
+        self.assertIn("Texto comercial", line.name)

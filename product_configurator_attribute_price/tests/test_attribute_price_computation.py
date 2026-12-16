@@ -1,3 +1,4 @@
+from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, tagged
 
 
@@ -82,3 +83,12 @@ class TestAttributePriceComputation(TransactionCase):
         line.price_unit = 777.0
         line._compute_price_unit()
         self.assertEqual(line.price_unit, 777.0)
+
+        self.assertAlmostEqual(line._price_with_attributes(0.12345), 0.12345)
+
+    def test_confirmation_rechecks_invalid_formula(self):
+        self.test_price_computation_with_formula_and_price_extra()
+        self.ptav.price_formula = "custom_value / 0"
+        with self.assertRaises(ValidationError):
+            self.order.action_confirm()
+        self.assertEqual(self.order.state, "draft")

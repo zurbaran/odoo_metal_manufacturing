@@ -45,9 +45,8 @@ class ProductTemplateAttributeValue(models.Model):
                     increment,
                 )
                 increment = 0
-            _logger.info("Increment calculated: %s", increment)
             return float(increment)
-        except Exception as exc:
+        except (ArithmeticError, SyntaxError, TypeError, ValueError) as exc:
             _logger.warning(
                 "Error evaluating formula for attribute %r: %s",
                 self.name,

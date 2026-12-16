@@ -1,8 +1,7 @@
-import logging
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
-from odoo import api, fields, models
 
-_logger = logging.getLogger(__name__)
 
 
 class SaleOrderLine(models.Model):
@@ -53,12 +52,12 @@ class SaleOrderLine(models.Model):
         if not line.product_id or not line.product_uom_id:
             return
 
-        currency = (
-            line.currency_id
-            or line.company_id.currency_id
-            or line.env.company.currency_id
-        )
-        price_so_far = line.price_unit
+        final_price = line._price_with_attributes(line.price_unit)
+        line.update({"price_unit": final_price, "technical_price_unit": final_price})
+
+    def _price_with_attributes(self, price_so_far):
+        self.ensure_one()
+        line = self
         custom_ptavs = line.product_custom_attribute_value_ids.mapped(
             "custom_product_template_attribute_value_id"
         )
@@ -71,65 +70,25 @@ class SaleOrderLine(models.Model):
             ptav = custom_value.custom_product_template_attribute_value_id
             if not ptav:
                 continue
-            formula = ptav.price_formula
-            if formula:
-                try:
-                    increment = ptav.calculate_price_increment(
-                        float(custom_value.custom_value or 0.0),
-                        price_so_far,
+            if ptav.price_formula:
+                if not (custom_value.custom_value or "").strip():
+                    raise ValidationError(
+                        _("Missing value for %(attribute)s", attribute=ptav.display_name)
                     )
-                except Exception as exc:
-                    _logger.warning(
-                        "[Line %s] Formula %r rejected for %s: %s",
-                        line.id,
-                        formula,
-                        ptav.display_name,
-                        exc,
-                    )
-                    increment = 0.0
-                price_so_far += increment
-
-            # Odoo's base combination already contains variant/no-variant
-            # extras. A purely custom PTAV may not be present there.
+                price_so_far += ptav.calculate_price_increment(
+                    custom_value.custom_value, price_so_far
+                )
             if ptav not in native_ptavs:
                 price_so_far += ptav.price_extra or 0.0
 
-        for ptav in line.product_no_variant_attribute_value_ids - custom_ptavs:
-            formula = ptav.price_formula
-            if formula and "price_so_far" in formula:
-                try:
+        for values in (
+            line.product_no_variant_attribute_value_ids,
+            line.product_template_attribute_value_ids,
+        ):
+            for ptav in values - custom_ptavs:
+                if ptav.price_formula and "price_so_far" in ptav.price_formula:
                     price_so_far += ptav.calculate_price_increment(0.0, price_so_far)
-                except Exception as exc:
-                    _logger.warning(
-                        "[Line %s] Formula %r rejected for %s: %s",
-                        line.id,
-                        formula,
-                        ptav.display_name,
-                        exc,
-                    )
-
-        for ptav in line.product_template_attribute_value_ids - custom_ptavs:
-            formula = ptav.price_formula
-            if formula and "price_so_far" in formula:
-                try:
-                    price_so_far += ptav.calculate_price_increment(0.0, price_so_far)
-                except Exception as exc:
-                    _logger.warning(
-                        "[Line %s] Formula %r rejected for %s: %s",
-                        line.id,
-                        formula,
-                        ptav.display_name,
-                        exc,
-                    )
-
-        final_price = currency.round(price_so_far)
-        line.update(
-            {
-                "price_unit": final_price,
-                "technical_price_unit": final_price,
-            }
-        )
-        _logger.info("[Line %s] Precio final calculado: %s", line.id, final_price)
+        return price_so_far
 
     @api.depends(
         "product_id",
@@ -172,6 +131,5 @@ class SaleOrderLine(models.Model):
                         f"{ptav.attribute_id.name}: {ptav.name}: {cav.custom_value}"
                     )
 
-            line.name = line.product_id.display_name
-            if descriptions:
-                line.name += "\n" + "\n".join(descriptions)
+            existing = (line.name or "").splitlines()
+            line.name = "\n".join(existing + [d for d in descriptions if d not in existing])
