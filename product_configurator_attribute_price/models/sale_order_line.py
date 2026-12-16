@@ -2,8 +2,6 @@ from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 
-
-
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
@@ -55,7 +53,7 @@ class SaleOrderLine(models.Model):
         final_price = line._price_with_attributes(line.price_unit)
         line.update({"price_unit": final_price, "technical_price_unit": final_price})
 
-    def _price_with_attributes(self, price_so_far):
+    def _price_with_attributes(self, price_so_far, *, confirming=False):
         self.ensure_one()
         line = self
         custom_ptavs = line.product_custom_attribute_value_ids.mapped(
@@ -73,7 +71,10 @@ class SaleOrderLine(models.Model):
             if ptav.price_formula:
                 if not (custom_value.custom_value or "").strip():
                     raise ValidationError(
-                        _("Missing value for %(attribute)s", attribute=ptav.display_name)
+                        _(
+                            "Missing value for %(attribute)s",
+                            attribute=ptav.display_name,
+                        )
                     )
                 price_so_far += ptav.calculate_price_increment(
                     custom_value.custom_value, price_so_far
@@ -86,8 +87,19 @@ class SaleOrderLine(models.Model):
             line.product_template_attribute_value_ids,
         ):
             for ptav in values - custom_ptavs:
-                if ptav.price_formula and "price_so_far" in ptav.price_formula:
-                    price_so_far += ptav.calculate_price_increment(0.0, price_so_far)
+                if not ptav.price_formula:
+                    continue
+                if "custom_value" in ptav.price_formula:
+                    # During configuration the custom row may still be pending.
+                    if not confirming:
+                        continue
+                    raise ValidationError(
+                        _(
+                            "Missing value for %(attribute)s",
+                            attribute=ptav.display_name,
+                        )
+                    )
+                price_so_far += ptav.calculate_price_increment(0.0, price_so_far)
         return price_so_far
 
     @api.depends(
@@ -132,4 +144,6 @@ class SaleOrderLine(models.Model):
                     )
 
             existing = (line.name or "").splitlines()
-            line.name = "\n".join(existing + [d for d in descriptions if d not in existing])
+            line.name = "\n".join(
+                existing + [d for d in descriptions if d not in existing]
+            )

@@ -20,8 +20,10 @@ class SaleOrder(models.Model):
             if any(attributes.mapped("price_formula")):
                 base = line.product_id._get_tax_included_unit_price_from_price(
                     line._get_display_price(),
-                    product_taxes=line.product_id.taxes_id._filter_taxes_by_company(line.company_id),
+                    product_taxes=line.product_id.taxes_id._filter_taxes_by_company(
+                        line.company_id
+                    ),
                     fiscal_position=line.order_id.fiscal_position_id,
                 )
-                line._price_with_attributes(base)
+                line._price_with_attributes(base, confirming=True)
         return super().action_confirm()
