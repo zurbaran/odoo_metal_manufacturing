@@ -6,7 +6,7 @@
     "author": "Antonio Caballero",
     "maintainer": "Antonio Caballero",
     "website": "https://github.com/zurbaran/odoo_metal_manufacturing",
-    "depends": ["sale", "product"],
+    "depends": ["sale", "product", "metal_formula_engine"],
     "data": [
         "views/product_template_attribute_value_view.xml",
         "views/sale_order_line_view.xml",

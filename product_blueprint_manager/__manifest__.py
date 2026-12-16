@@ -13,6 +13,7 @@
     "maintainer": "Antonio Caballero",
     "website": "https://github.com/zurbaran/odoo_metal_manufacturing",
     "depends": [
+        "metal_formula_engine",
         "product",
         "sale",
         "sale_management",
