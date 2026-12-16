@@ -72,18 +72,22 @@ class AccountBankStatementLine(models.Model):
         match = re.search(pattern, self.payment_ref or "") if pattern else None
         return (match.group("beneficiary") or "").strip() if match else ""
 
-    def _n43_partner_from_beneficiary_mappings(self, beneficiary):
+    def _n43_partner_rules(self, journal):
+        return self.env["account.reconcile.model"].search([
+            ("active", "=", True),
+            ("company_id", "=", journal.company_id.id),
+            ("mapped_partner_id", "!=", False),
+            "|", ("match_journal_ids", "=", False),
+            ("match_journal_ids", "in", journal.ids),
+        ])
+
+    def _n43_partner_from_beneficiary_mappings(self, beneficiary, models=None):
         """Use native partner-only lines, preserving original condition scopes."""
         self.ensure_one()
         partners = self.env["res.partner"]
         holders = self._n43_account_holders()
-        models = self.env["account.reconcile.model"].search(
-            [
-                ("active", "=", True),
-                ("company_id", "=", self.company_id.id),
-                ("mapped_partner_id", "!=", False),
-            ]
-        )
+        if models is None:
+            models = self._n43_partner_rules(self.journal_id)
         for model in models:
             partner = model.mapped_partner_id
             if (
@@ -96,7 +100,7 @@ class AccountBankStatementLine(models.Model):
                 partners |= partner
         return partners if len(partners) == 1 else self.env["res.partner"]
 
-    def _n43_resolved_partner(self):
+    def _n43_resolved_partner(self, models=None):
         """Never replace an identified non-holder with a beneficiary guess."""
         self.ensure_one()
         partner = self.partner_id
@@ -111,7 +115,7 @@ class AccountBankStatementLine(models.Model):
             beneficiary
         ):
             return self.env["res.partner"]
-        return self._n43_partner_from_beneficiary_mappings(beneficiary)
+        return self._n43_partner_from_beneficiary_mappings(beneficiary, models)
 
     def _retrieve_partner(self):
         """Odoo 19 writes partner_id directly and supports record batches."""
@@ -119,6 +123,7 @@ class AccountBankStatementLine(models.Model):
         result = super()._retrieve_partner()
         if self.env.context.get("skip_retrieve_partner"):
             return result
+        rules = {}
         for line in self:
             explicit = original[line.id]
             if (
@@ -126,12 +131,15 @@ class AccountBankStatementLine(models.Model):
                 and explicit.commercial_partner_id not in line._n43_account_holders()
             ):
                 continue
+            journal = line.journal_id
+            if journal not in rules:
+                rules[journal] = self._n43_partner_rules(journal)
             if line._n43_is_outgoing_transfer():
-                resolved = line._n43_resolved_partner()
+                resolved = line._n43_resolved_partner(rules[journal])
                 if resolved != line.partner_id:
                     line.partner_id = resolved
             elif not line.is_reconciled and not explicit:
-                partners, managed = line._n43_readable_label_partners()
+                partners, managed = line._n43_readable_label_partners(rules[journal])
                 if managed or len(partners) > 1:
                     if (
                         line.partner_id
@@ -142,15 +150,11 @@ class AccountBankStatementLine(models.Model):
                     line.partner_id = partners if len(partners) == 1 else False
         return result
 
-    def _n43_readable_label_partners(self):
+    def _n43_readable_label_partners(self, models=None):
         partners = self.env["res.partner"]
         managed = False
-        models = self.env["account.reconcile.model"].search(
-            [
-                ("company_id", "=", self.company_id.id),
-                ("mapped_partner_id", "!=", False),
-            ]
-        )
+        if models is None:
+            models = self._n43_partner_rules(self.journal_id)
         for model in models:
             partner = model.mapped_partner_id
             if (

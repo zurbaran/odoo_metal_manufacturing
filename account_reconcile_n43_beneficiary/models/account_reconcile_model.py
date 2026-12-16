@@ -308,8 +308,11 @@ class AccountReconcileModel(models.Model):
         if managed:
             pairs = tuple(
                 (model.id, line.id)
+                for journal, lines in bank_statement_lines.grouped("journal_id").items()
                 for model in managed
-                for line in bank_statement_lines
+                if model.company_id == journal.company_id
+                and (not model.match_journal_ids or journal in model.match_journal_ids)
+                for line in lines
                 if model._n43_proposal_matches(line)
             )
             unmanaged = SQL(
