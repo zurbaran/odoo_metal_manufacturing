@@ -2,6 +2,9 @@ from odoo import models
 from odoo.exceptions import UserError
 
 
+from .policy import accounts
+
+
 class HrPayslipLine(models.Model):
     _inherit = "hr.payslip.line"
 
@@ -22,8 +25,9 @@ class HrPayslipLine(models.Model):
         account = rule.account_credit if credit_account else rule.account_debit
 
         code = account.code or ""
+        mapping = accounts(company)
 
-        if credit_account and code in ("475100", "476000"):
+        if credit_account and code in mapping["authorities"]:
             register = rule.register_id
 
             if (
@@ -40,7 +44,7 @@ class HrPayslipLine(models.Model):
 
         is_employee_payable = (
             credit_account
-            and code.startswith("465")
+            and code.startswith(tuple(mapping["employee"]))
             and account.account_type
             in (
                 "liability_payable",
@@ -49,7 +53,7 @@ class HrPayslipLine(models.Model):
         )
 
         is_taxable_salary = (
-            not credit_account and code.startswith("640") and bool(rule.tax_line_ids)
+            not credit_account and code.startswith(tuple(mapping["salary"])) and bool(rule.tax_line_ids)
         )
 
         if is_employee_payable or is_taxable_salary:

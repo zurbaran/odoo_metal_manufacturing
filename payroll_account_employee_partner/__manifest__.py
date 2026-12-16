@@ -1,6 +1,6 @@
 {
     "name": "Payroll Accounting Employee Partner",
-    "version": "19.0.1.0.1",
+    "version": "19.0.1.0.2",
     "category": "Human Resources/Payroll",
     "summary": "Correct employee partners and payroll fiscal tag commands",
     "author": "Antonio Caballero",

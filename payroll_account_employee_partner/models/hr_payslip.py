@@ -1,11 +1,21 @@
 from calendar import monthrange
 
-from odoo import _, models
+from odoo import _, fields, models
 from odoo.exceptions import UserError
+
+
+from .policy import policy
 
 
 class HrPayslip(models.Model):
     _inherit = "hr.payslip"
+
+    alternance_checked = fields.Boolean(copy=False, readonly=True)
+    _unique_confirmed_alternance = models.UniqueIndex(
+        "(company_id, employee_id, contract_id, date_from) "
+        "WHERE alternance_checked AND state = 'done' AND credit_note IS NOT TRUE",
+        "Ya existe una nómina de alternancia para este contrato y mes.",
+    )
 
     def _get_tax_details(self, line):
         """Normalize fiscal tags returned by OCA payroll_account.
@@ -34,32 +44,15 @@ class HrPayslip(models.Model):
     def action_payslip_done(self):
         """Protect alternance payslips from empty or invalid posting."""
 
-        required_codes = {
-            "FA26_BASE",
-            "FA26_EXTRA",
-            "FA26_DEV",
-            "FA26_CC_T",
-            "FA26_MEI_T",
-            "FA26_DESEM_T",
-            "FA26_FP_T",
-            "FA26_BONIF_T",
-            "FA26_IRPF",
-            "FA26_NET",
-            "FA26_CC_E",
-            "FA26_MEI_E",
-            "FA26_AT_EP_E",
-            "FA26_DESEM_E",
-            "FA26_FP_E",
-            "FA26_FOGASA_E",
-        }
-
         for record in self:
-            if record.struct_id.code != "ES_FORM_ALT_2026":
+            config = policy(record.company_id, record.struct_id.code)
+            if config is None:
                 super(
                     HrPayslip, record.with_company(record.company_id)
                 ).action_payslip_done()
                 continue
 
+            required_codes = set(config["required"]) | {config["gross"], config["net"]}
             slip = record.with_company(record.company_id)
             contract = slip.contract_id
 
@@ -81,7 +74,7 @@ class HrPayslip(models.Model):
             if slip.date_from > slip.date_to:
                 raise UserError(_("Las fechas de la nómina son incorrectas."))
 
-            # La bonificación fija de 28 euros se ha
+            # La bonificación fija se ha
             # validado únicamente para meses completos.
             last_day = monthrange(
                 slip.date_from.year,
@@ -96,17 +89,17 @@ class HrPayslip(models.Model):
             ):
                 raise UserError(
                     _(
-                        "La bonificación del trabajador de 28 euros "
+                        "La bonificación del trabajador "
                         "solo está validada para mensualidades completas. "
                         "Revisar los períodos parciales antes de confirmar."
                     )
                 )
 
-            if slip.date_from.year != 2026 or slip.date_to.year != 2026:
+            if slip.date_from.year != config["year"]:
                 raise UserError(
                     _(
                         "Las reglas de formación en alternancia "
-                        "están validadas para 2026. "
+                        "no están validadas para este ejercicio. "
                         "Revisar cuotas y bonificaciones antes "
                         "de procesar nóminas de otro ejercicio."
                     )
@@ -183,7 +176,7 @@ class HrPayslip(models.Model):
 
             totals = {line.code: line.total for line in slip.line_ids}
 
-            if totals["FA26_DEV"] <= 0 or totals["FA26_NET"] <= 0:
+            if totals[config["gross"]] <= 0 or totals[config["net"]] <= 0:
                 raise UserError(
                     _(
                         "El bruto o neto de la nómina "
@@ -191,6 +184,7 @@ class HrPayslip(models.Model):
                     )
                 )
 
+            slip.alternance_checked = True
             # OCA payroll_account genera y publica el asiento.
             # Se impide que OCA vuelva a calcular una nómina
             # que ya ha superado nuestras validaciones.
