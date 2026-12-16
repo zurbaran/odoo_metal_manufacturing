@@ -176,3 +176,12 @@ class TestN43Beneficiary19(AccountTestInvoicingCommon):
         self.assertEqual(vals["n43_complementary_concepts"]["05"][0], "TEMPLAGLASS SL")
         self.assertEqual(vals["partner_id"], self.templa.id)
         self.assertNotIn("n43_line", vals)
+
+    def test_batch_candidates_include_unrestricted_rules(self):
+        self.templa_model.match_journal_ids = [Command.clear()]
+        self.salinas_model.match_journal_ids = [
+            Command.set(self.company_data["default_journal_sale"].ids)
+        ]
+        rules = self.env["account.bank.statement.line"]._n43_partner_rules(self.bank)
+        self.assertIn(self.templa_model, rules)
+        self.assertNotIn(self.salinas_model, rules)

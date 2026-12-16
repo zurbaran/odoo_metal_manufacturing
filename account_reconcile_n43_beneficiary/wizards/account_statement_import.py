@@ -25,10 +25,13 @@ class AccountStatementImport(models.TransientModel):
         """
         result = super()._complete_stmts_vals(stmts_vals, journal, account_number)
         StatementLine = self.env["account.bank.statement.line"]
+        rules = None
         for statement in result:
             for transaction in statement["transactions"]:
                 if not transaction.get("n43_imported"):
                     continue
+                if rules is None:
+                    rules = StatementLine._n43_partner_rules(journal)
                 candidate = StatementLine.new(
                     {
                         **transaction,
@@ -37,13 +40,13 @@ class AccountStatementImport(models.TransientModel):
                     }
                 )
                 if candidate._n43_is_outgoing_transfer():
-                    partner = candidate._n43_resolved_partner()
+                    partner = candidate._n43_resolved_partner(rules)
                     transaction["partner_id"] = partner.id or False
                 elif not candidate.partner_id or (
                     candidate.partner_id.commercial_partner_id
                     in candidate._n43_account_holders()
                 ):
-                    partners, managed = candidate._n43_readable_label_partners()
+                    partners, managed = candidate._n43_readable_label_partners(rules)
                     if managed or len(partners) > 1:
                         transaction["partner_id"] = (
                             partners.id if len(partners) == 1 else False
