@@ -155,9 +155,9 @@ jobs:
             --db_port=5432 \
             --db_user=odoo \
             --db_password=odoo \
-            --addons-path=odoo/addons,custom-addons,oca-sale-workflow,oca-product-attribute,oca-l10n-spain,oca-account-financial-reporting,oca-server-ux,oca-payroll \
-            --init=payroll_account_employee_partner,auto_journal_by_company,mrp_production_child_sale_info,product_blueprint_manager,product_configurator_attribute_price,ui_template_enhancements,web_binary_boe_download_fix \
-            --test-tags=/payroll_account_employee_partner,/web_binary_boe_download_fix,/auto_journal_by_company,/mrp_production_child_sale_info,/product_blueprint_manager,/product_configurator_attribute_price \
+            --addons-path=odoo/addons,custom-addons,custom-addons/web_binary_boe_download_fix/validation,oca-sale-workflow,oca-product-attribute,oca-l10n-spain,oca-account-financial-reporting,oca-server-ux,oca-payroll \
+            --init=payroll_account_employee_partner,auto_journal_by_company,mrp_production_child_sale_info,product_blueprint_manager,product_configurator_attribute_price,ui_template_enhancements,boe_regression \
+            --test-tags=/payroll_account_employee_partner,/boe_regression,/auto_journal_by_company,/mrp_production_child_sale_info,/product_blueprint_manager,/product_configurator_attribute_price \
             --stop-after-init \
             --log-level=test \
             > /tmp/odoo19-tests.log 2>&1
@@ -181,7 +181,7 @@ jobs:
             --database=odoo19_test \
             --db_host=localhost --db_port=5432 \
             --db_user=odoo --db_password=odoo \
-            --addons-path=odoo/addons,custom-addons,oca-sale-workflow,oca-product-attribute,oca-l10n-spain,oca-account-financial-reporting,oca-server-ux,oca-payroll \
+            --addons-path=odoo/addons,custom-addons,custom-addons/web_binary_boe_download_fix/validation,oca-sale-workflow,oca-product-attribute,oca-l10n-spain,oca-account-financial-reporting,oca-server-ux,oca-payroll \
             --stop-after-init --no-http \
             > /tmp/odoo19-normal-startup.log 2>&1
           if grep -q "Importing test framework" /tmp/odoo19-normal-startup.log; then

@@ -1,3 +1,7 @@
+## Retirada en 19.0
+
+Desinstalar el módulo anterior antes de actualizar el código. Las instalaciones nuevas usan la descarga nativa. El complemento de prueba `validation/boe_regression` se carga exclusivamente en CI.
+
 # Validación BOE nativa — 18.0 y 19.0
 
 Fecha: 9 de noviembre de 2026. Estado: **INNECESARIO con las revisiones

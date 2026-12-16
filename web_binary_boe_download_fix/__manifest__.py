@@ -1,6 +1,6 @@
 {
     "name": "Binary download fix for AEAT BOE exports (innecesario)",
-    "version": "19.0.1.0.4",
+    "version": "19.0.1.0.5",
     "category": "Technical",
     "summary": "INNECESARIO en Odoo/OCA 19.0 actualizados; ver VALIDATION.md",
     "author": "Antonio Caballero",
@@ -12,6 +12,6 @@
         "l10n_es_aeat",
     ],
     "data": [],
-    "installable": True,
+    "installable": False,
     "application": False,
 }
