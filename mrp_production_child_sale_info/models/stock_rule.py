@@ -20,9 +20,9 @@ class StockRule(models.Model):
     def _is_special_height_product(self, product):
         """Recognize the custom height value without database-specific IDs."""
         return any(
-            ptav.attribute_id.name == "Altura"
+            ptav.attribute_id.mrp_cut_height
             and ptav.product_attribute_value_id.is_custom
-            for ptav in product.with_context(lang=None).product_template_attribute_value_ids
+            for ptav in product.product_template_attribute_value_ids
         )
 
     @api.model
