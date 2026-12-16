@@ -29,6 +29,7 @@
 import logging
 
 from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -284,7 +285,7 @@ class ProductBlueprintFormula(models.Model):
           - Datos recibidos
           - Cantidad de fórmulas generadas
         """
-        _logger.info("[Blueprint][Formula] Creando nuevas fórmulas.")
+        _logger.debug("[Blueprint][Formula] Creando nuevas fórmulas.")
         _logger.debug(
             "[Blueprint][Formula] Datos recibidos en create: %s",
             vals_list,
@@ -300,7 +301,7 @@ class ProductBlueprintFormula(models.Model):
             (si está disponible) y los valores escritos.
         """
         for rec in self:
-            _logger.info(
+            _logger.debug(
                 "[Blueprint][Formula] Modificando fórmula '%s'.",
                 rec.name.name if rec.name else "-",
             )
@@ -330,3 +331,12 @@ class ProductBlueprintFormula(models.Model):
         "UNIQUE (name, blueprint_id)",
         "Ya existe una fórmula configurada para esta etiqueta en este plano.",
     )
+
+    @api.constrains("blueprint_id", "product_id", "name")
+    def _check_blueprint_links(self):
+        for formula in self:
+            if (formula.name.blueprint_id != formula.blueprint_id
+                    or formula.product_id != formula.blueprint_id.product_id):
+                raise ValidationError(
+                    self.env._("The formula label and product must belong to this drawing.")
+                )

@@ -76,4 +76,12 @@
         <field name="res_model">product.blueprint.formula</field>
         <field name="view_mode">list,form</field>
     </record>
+    <record id="action_report_mrp_blueprint_line" model="ir.actions.report">
+        <field name="name">Plano de la línea de fabricación</field>
+        <field name="model">sale.order.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">product_blueprint_manager.report_mrp_blueprint_line</field>
+        <field name="paperformat_id" ref="paperformat_blueprint_reports"/>
+        <field name="group_ids" eval="[(6, 0, [ref('group_product_blueprint_user')])]"/>
+    </record>
 </odoo>

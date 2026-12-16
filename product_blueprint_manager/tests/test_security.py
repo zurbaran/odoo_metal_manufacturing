@@ -1,3 +1,5 @@
+import base64
+
 from odoo.exceptions import AccessError
 from odoo.tests.common import TransactionCase, new_test_user
 
@@ -174,3 +176,26 @@ class TestBlueprintSecurity(TransactionCase):
                 "Error",
                 expression,
             )
+
+    def test_private_product_plan_is_isolated(self):
+        company = self.env["res.company"].create({"name": "Private drawings"})
+        template = (
+            self.env["product.template"]
+            .with_company(company)
+            .create({"name": "Private product", "company_id": company.id})
+        )
+        plan = (
+            self.env["product.blueprint"]
+            .with_company(company)
+            .create(
+                {
+                    "name": "Restricted",
+                    "product_id": template.id,
+                    "file": base64.b64encode(
+                        b'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>'
+                    ),
+                }
+            )
+        )
+        visible = self.env["product.blueprint"].with_user(self.blueprint_user)
+        self.assertFalse(visible.search([("id", "=", plan.id)]))

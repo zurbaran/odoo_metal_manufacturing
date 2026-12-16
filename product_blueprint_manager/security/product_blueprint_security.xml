@@ -32,4 +32,24 @@
             eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"
         />
     </record>
+    <record id="rule_blueprint_company" model="ir.rule">
+        <field name="name">Blueprint by product company</field>
+        <field name="model_id" ref="model_product_blueprint"/>
+        <field name="domain_force">[('product_id.company_id', 'in', company_ids + [False])]</field>
+    </record>
+    <record id="rule_blueprint_formula_company" model="ir.rule">
+        <field name="name">Blueprint formula by product company</field>
+        <field name="model_id" ref="model_product_blueprint_formula"/>
+        <field name="domain_force">[('blueprint_id.product_id.company_id', 'in', company_ids + [False])]</field>
+    </record>
+    <record id="rule_blueprint_formula_name_company" model="ir.rule">
+        <field name="name">Blueprint formula name by product company</field>
+        <field name="model_id" ref="model_product_blueprint_formula_name"/>
+        <field name="domain_force">[('blueprint_id.product_id.company_id', 'in', company_ids + [False])]</field>
+    </record>
+    <record id="rule_blueprint_condition_company" model="ir.rule">
+        <field name="name">Blueprint condition by product company</field>
+        <field name="model_id" ref="model_product_blueprint_condition"/>
+        <field name="domain_force">[('blueprint_id.product_id.company_id', 'in', company_ids + [False])]</field>
+    </record>
 </odoo>

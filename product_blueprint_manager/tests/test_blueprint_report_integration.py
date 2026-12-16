@@ -1,4 +1,5 @@
 from odoo import Command
+from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase, tagged
 
 
@@ -29,6 +30,10 @@ class TestBlueprintReport(TransactionCase):
         )
         production.reference_ids.write({"sale_ids": [Command.link(order.id)]})
         self.assertFalse(production.move_dest_ids)
-        self.assertEqual(
-            production.action_print_blueprint_mrp(), order.action_print_blueprint()
-        )
+        vals = {"order_id": order.id, "product_id": product.id}
+        line = self.env["sale.order.line"].create(vals)
+        action = production.action_print_blueprint_mrp()
+        self.assertEqual(action["context"]["active_ids"], line.ids)
+        self.env["sale.order.line"].create(dict(vals))
+        with self.assertRaises(UserError):
+            production.action_print_blueprint_mrp()

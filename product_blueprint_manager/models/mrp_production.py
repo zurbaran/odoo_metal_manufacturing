@@ -1,71 +1,28 @@
-import logging  # Módulo estándar de Python para registro de logs
-
-from odoo import _, models  # '_' para traducciones, 'models' para definir modelos Odoo
+from odoo import _, models
 from odoo.exceptions import AccessError, UserError
-
-_logger = logging.getLogger(__name__)  # Logger específico de este módulo
-_BLUEPRINT_USER_GROUP = "product_blueprint_manager.group_product_blueprint_user"
 
 
 class MrpProduction(models.Model):
-    # Extiende el modelo nativo 'mrp.production' para añadir
-    #  lógica relacionada con planos
     _inherit = "mrp.production"
 
     def action_print_blueprint_mrp(self):
-        """
-        Lanza la impresión del plano de fabricación desde la Orden de Fabricación.
-
-        - Localiza el/los pedidos de venta relacionados con esta MO.
-        - Reutiliza la acción `action_print_blueprint` del `sale.order`,
-          para generar exactamente el mismo plano que desde el presupuesto.
-        """
-        # Asegura que el método se llama sobre un único registro (una sola MO)
-        if not self.env.user.has_group(_BLUEPRINT_USER_GROUP):
+        if not self.env.user.has_group(
+            "product_blueprint_manager.group_product_blueprint_user"
+        ):
             raise AccessError(_("No tiene permisos para generar planos de producto."))
         self.ensure_one()
-
-        # 1) Intentar encontrar pedidos de venta a través de los movimientos destino
-        #    Recorre los movimientos destino (move_dest_ids) y de ahí llega a
-        #    la línea de venta (sale_line_id) y finalmente al pedido (order_id).
-        sale_orders = self.mapped("move_dest_ids.sale_line_id.order_id")
-
-        # Odoo 19 replaces procurement groups with stock references.
-        if not sale_orders:
-            sale_orders = self.sale_line_id.order_id | self.reference_ids.sale_ids
-
-        if not sale_orders:
-            # No hay ninguna venta asociada: no podemos saber mmA, mmB, custom, etc.
-            # Se lanza un error amigable para el usuario indicando el motivo.
-            raise UserError(
-                _(
-                    "No se ha encontrado ningún pedido de venta relacionado "
-                    "para esta Orden de Fabricación.\n"
-                    "No es posible generar el plano de fabricación."
-                )
+        self.check_access("read")
+        lines = self.sale_line_id | self.move_dest_ids.sale_line_id
+        if not lines:
+            lines = self.reference_ids.sale_ids.order_line.filtered(
+                lambda line: line.product_id == self.product_id
+                and not line.display_type
             )
-
-        # Normalmente será 1:1 MO ↔ Pedido de Venta
-        # En caso de múltiples ventas, se toma la primera por convención.
-        sale_order = sale_orders[0]
-        _logger.info(
-            "[Blueprint][MRP] Lanzando impresión de plano de fabricación desde MO %s "
-            "usando pedido de venta %s",
-            self.name,
-            sale_order.name,
-        )
-
-        # Reutilizamos la acción existente del presupuesto
-        # Comprobamos que el pedido de venta tiene el método esperado
-        # (proporcionado por el módulo 'product_blueprint_manager').
-        if not hasattr(sale_order, "action_print_blueprint"):
+        if len(lines) != 1 or lines.company_id != self.company_id:
             raise UserError(
-                _(
-                    "El pedido de venta asociado no dispone de la acción "
-                    "`action_print_blueprint`. ¿Está instalado y cargado el "
-                    "módulo de planos de fabricación?"
-                )
+                _("No se puede identificar una única línea de venta para esta OF.")
             )
-
-        # Delegamos en la acción del sale.order para generar y devolver el reporte PDF
-        return sale_order.action_print_blueprint()
+        lines.check_access("read")
+        return self.env.ref(
+            "product_blueprint_manager.action_report_mrp_blueprint_line"
+        ).report_action(lines)

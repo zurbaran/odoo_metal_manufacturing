@@ -262,3 +262,13 @@ Las siguientes tareas están previstas para futuras versiones del módulo:
 * Permitir condiciones de plano más avanzadas, como rangos numéricos o
   exclusiones, sin romper la compatibilidad con las condiciones actuales
   basadas en valores de atributos.
+
+Actualización 19.0.12.3.3
+-------------------------
+Revisar nombres de plano duplicados por producto antes de actualizar.
+Los planos de productos compartidos siguen compartidos entre compañías.
+Los SVG se validan al cargar e imprimir. Exportar como SVG estático con
+estilos en línea, dimensiones explícitas o viewBox, referencias locales
+y sin imágenes enlazadas, scripts ni hojas de estilo. Límites de 5 MiB,
+8192 píxeles por eje y 24 megapíxeles a 300 ppp.
+La impresión desde fabricación exige una sola línea de venta identificable.

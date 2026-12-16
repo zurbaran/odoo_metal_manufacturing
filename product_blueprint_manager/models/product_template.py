@@ -54,7 +54,7 @@ class ProductTemplate(models.Model):
             _logger.error("Sale order line is required for generating the blueprint.")
             return False
 
-        _logger.info(
+        _logger.debug(
             "Generando reporte de blueprint para el producto %s (SO line ID: %s)",
             self.name,
             sale_order_line.id,
