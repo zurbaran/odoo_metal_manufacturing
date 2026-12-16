@@ -84,6 +84,7 @@ class TestAutoJournalByCompany(TransactionCase):
                 }
             )
         )
+        move._onchange_company_or_type()
         self.assertEqual(move.journal_id, other_journal)
 
     def test_explicit_company_with_another_active_company(self):

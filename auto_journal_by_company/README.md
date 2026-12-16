@@ -18,3 +18,9 @@ diario válido. Se conservan mensajes de evaluación, diario mantenido,
 asignación y aviso; los mensajes posteriores al `create` propio se retiran
 con esa sobrescritura. Las pruebas incluyen facturas generadas desde venta
 y compra, además de la creación directa.
+
+En Odoo 19, `_compute_journal_id` depende de `move_type`,
+`origin_payment_id` y `statement_line_id`. Solo vuelve a seleccionar
+diario si su tipo es incompatible. Un cambio de compañía con el mismo
+tipo de factura sigue necesitando el onchange. La selección normal se
+registra en DEBUG y los avisos identifican la compañía por ID.

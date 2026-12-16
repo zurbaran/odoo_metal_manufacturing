@@ -48,12 +48,12 @@ class AccountMove(models.Model):
                     "[auto_journal_by_company] AUTO: no journal found for "
                     "type '%s' and company %s (move %s)",
                     move.move_type,
-                    move.company_id.name,
+                    move.company_id.id,
                     move.id or "(new)",
                 )
                 continue
             move.journal_id = journal
-            _logger.info(
+            _logger.debug(
                 "[auto_journal_by_company] AUTO: selected journal %s "
                 "for company %s and invoice type %s",
                 move.journal_id.id,
