@@ -340,3 +340,20 @@ class TestSalePropagation(TransactionCase):
                         & set(orders.sudo().stock_reference_ids.ids)
                     )
                     orders |= self.env["sale.order"].browse(order.id)
+
+    def test_cut_height_is_explicit(self):
+        attr = self.env["product.attribute"].create({"name": "Altura"})
+        value = self.env["product.attribute.value"].create(
+            {"attribute_id": attr.id, "name": "Custom", "is_custom": True}
+        )
+        template = self.env["product.template"].create({
+            "name": "Cut",
+            "attribute_line_ids": [Command.create({
+                "attribute_id": attr.id, "value_ids": [Command.set(value.ids)]
+            })],
+        })
+        product = template.product_variant_id
+        rules = self.env["stock.rule"]
+        self.assertFalse(rules._is_special_height_product(product))
+        attr.write({"name": "Height", "mrp_cut_height": True})
+        self.assertTrue(rules._is_special_height_product(product))
