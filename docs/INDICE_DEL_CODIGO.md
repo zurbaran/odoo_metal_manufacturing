@@ -24,7 +24,7 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | Archivo | Descripción |
 |---|---|
 | `.github/workflows/odoo19-n43-tests.yml` | Workflow de CI: pruebas de la conciliación N43 (account_reconcile_n43_beneficiary) en Odoo 19 con PostgreSQL 16. |
-| `.github/workflows/odoo19-tests.yml` | Workflow de CI principal: pruebas de todos los módulos del repositorio en Odoo 19 con PostgreSQL 16. |
+| `.github/workflows/odoo19-tests.yml` | Pruebas de módulos, regresión BOE, plantillas y arranque en Odoo 19. N43 tiene su propio flujo. |
 | `.github/workflows/quality.yml` | Workflow de calidad: errores de sintaxis y Pyflakes con ruff, checks OCA de módulo, pylint-odoo obligatorio y diagnósticos de estilo (sin fallar el build). |
 
 ## Módulo `metal_formula_engine`
@@ -54,13 +54,9 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `product_blueprint_manager/models/sale_order.py` | Extensión de sale.order para imprimir los planos de fabricación y de compra desde el pedido. |
 | `product_blueprint_manager/models/sale_order_line.py` | Planos SVG evaluados para las líneas de pedido de venta. |
 | `product_blueprint_manager/pyproject.toml` | Configuración de empaquetado (PEP 517). Odoo no la usa al instalar el módulo; |
-| `product_blueprint_manager/reports/__init__.py` | Paquete de informes. Está vacío: no importa ningún archivo de este directorio. |
-| `product_blueprint_manager/reports/blueprint_report.xml` | Archivo: reports/blueprint_report.xml |
-| `product_blueprint_manager/reports/purchase_order_report.xml` | Archivo: reports/purchase_order_report.xml |
+| `product_blueprint_manager/reports/purchase_order_report.xml` | Planos de compra por línea del pedido de venta. |
 | `product_blueprint_manager/reports/report_paperformat.xml` | Archivo: reports/report_paperformat.xml |
-| `product_blueprint_manager/reports/report_purchase_order_blueprint.py` | Backend del informe de planos de compra (carga de datos para el QWeb). |
-| `product_blueprint_manager/reports/report_sale_order_blueprint.py` | Módulo de integración del reporte de planos de venta. |
-| `product_blueprint_manager/reports/sale_order_report.xml` | Archivo: reports/sale_order_report.xml |
+| `product_blueprint_manager/reports/sale_order_report.xml` | Planos de fabricación desde el pedido o una orden de fabricación. |
 | `product_blueprint_manager/security/product_blueprint_security.xml` | Archivo: security/product_blueprint_security.xml |
 | `product_blueprint_manager/tests/__init__.py` | Índice de pruebas automáticas del módulo. Odoo ejecuta los test_* que |
 | `product_blueprint_manager/tests/test_blueprint_filtering.py` | Tests del filtrado de planos según atributos y tipo de blueprint. |
@@ -76,7 +72,6 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `product_blueprint_manager/utils/__init__.py` | Utilidades del módulo. Reexporta el evaluador de fórmulas del módulo |
 | `product_blueprint_manager/utils/audit_library.py` | Revisión de solo lectura de todos los planos de la biblioteca. |
 | `product_blueprint_manager/utils/svg.py` | Perfil SVG estático para planos técnicos, renderizado a 300 ppp. |
-| `product_blueprint_manager/views/__init__.py` | Índice de vistas en Python. ATENCIÓN: este archivo NO se importa desde |
 | `product_blueprint_manager/views/menu.xml` | Archivo: views/menu.xml |
 | `product_blueprint_manager/views/mrp_production.xml` | Archivo: views/mrp_production.xml |
 | `product_blueprint_manager/views/product_blueprint_condition_views.xml` | Archivo: views/product_blueprint_condition_views.xml |
@@ -217,4 +212,3 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `web_binary_boe_download_fix/validation/boe_regression/__manifest__.py` | Dependencias para la prueba de regresión: web (descarga) y l10n_es_aeat (exportación BOE). |
 | `web_binary_boe_download_fix/validation/boe_regression/tests/__init__.py` | Paquete de pruebas: importa test_native_download (regresión de descarga nativa). |
 | `web_binary_boe_download_fix/validation/boe_regression/tests/test_native_download.py` | Pruebas de regresión de la descarga nativa de ficheros BOE (HttpCase y navegador). |
-

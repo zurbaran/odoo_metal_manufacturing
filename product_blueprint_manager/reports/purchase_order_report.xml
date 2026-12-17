@@ -2,14 +2,13 @@
     Archivo: reports/purchase_order_report.xml
     Qué hace: plantillas QWeb del plano de orden de compra. Imprime, por cada
     línea del pedido, sus planos de tipo 'purchase' (una página por plano).
-    ATENCIÓN: se usa line_index (línea de la cabecera de cada plano) sin definirla
-    en esta plantilla. Revisar en Odoo real: podría fallar al imprimir.
+    QWeb crea line_index en el bucle con t-as="line" del pedido de venta.
 -->
 <odoo>
     <!--
         Plantilla principal del reporte de planos para Orden de Compra.
 
-        - Se usa sobre el modelo `purchase.order` (vinculado vía ir.actions.report).
+        - Se usa sobre el modelo `sale.order` (vinculado vía ir.actions.report).
         - Para cada línea de pedido se obtienen los planos evaluados con
           `line._get_evaluated_blueprint(type_blueprint='purchase')`.
         - Cada plano se imprime en una página independiente con su imagen PNG.
@@ -61,13 +60,12 @@
                 <div class="container">
                 <!--
                     Aseguramos que la variable `doc` está disponible en el cuerpo.
-                    En este contexto, `doc` es el pedido de compra/sale asociado.
+                    En este contexto, `doc` es el pedido de venta asociado.
                 -->
                 <t t-set="doc" t-value="doc" />
                 <!--
                     Recorremos todas las líneas de la orden (`doc.order_line`).
-                    Cada `line` representa una `purchase.order.line`/`sale.order.line`
-                    según cómo se haya vinculado el reporte.
+                    Cada `line` representa una línea de venta (`sale.order.line`).
                 -->
                 <t t-foreach="doc.order_line" t-as="line">
                     <!--
