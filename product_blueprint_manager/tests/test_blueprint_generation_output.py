@@ -4,6 +4,9 @@ from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, tagged
 
 
+from ..utils.svg import parse_drawing
+
+
 @tagged("-at_install", "post_install")
 class TestBlueprintGeneration(TransactionCase):
     def test_attachment_generated(self):
@@ -78,6 +81,7 @@ class TestBlueprintGeneration(TransactionCase):
     def test_embedded_svg_font_and_evaluated_dimension(self):
         svg = b"""<svg xmlns="http://www.w3.org/2000/svg" width="160" height="70">
           <defs>
+            <perspective xmlns="http://www.inkscape.org/namespaces/inkscape"/>
             <font id="drawing" horiz-adv-x="600">
               <font-face font-family="Drawing" units-per-em="1000">
                 <font-face-src><font-face-name name="Drawing"/></font-face-src>
@@ -87,8 +91,15 @@ class TestBlueprintGeneration(TransactionCase):
               <hkern u1="A" u2="V" k="50"/>
               <vkern u1="A" u2="V" k="10"/>
             </font>
+            <style type="text/css">
+              @font-face { font-family:"Drawing"; src:url("#drawing") format(svg) }
+              .outline { stroke:#333; stroke-width:1; stroke-dasharray:1 2 }
+              .label { font-weight:normal; font-size:12px; font-family:'Drawing' }
+            </style>
           </defs>
-          <text x="5" y="24" font-family="Drawing">A</text>
+          <namedview xmlns="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"/>
+          <path class="outline" d="M1 1L150 1"/>
+          <text class="label" x="5" y="24" font-family="Drawing">A</text>
           <text id="measure" class="odoo-formula" x="20" y="50">{{Ancho}}</text>
         </svg>"""
         product = self.env["product.product"].create({"name": "Panel"})
@@ -122,6 +133,9 @@ class TestBlueprintGeneration(TransactionCase):
         evaluated = base64.b64decode(attachment.datas)
         self.assertIn(b'<font id="drawing"', evaluated)
         self.assertIn(b">215</text>", evaluated)
+        self.assertIn(b".outline", evaluated)
+        self.assertNotIn(b"<namedview", evaluated)
+        self.assertNotIn(b"<perspective", evaluated)
 
     def test_embedded_font_is_still_validated(self):
         model = self.env["product.blueprint"]
@@ -137,3 +151,24 @@ class TestBlueprintGeneration(TransactionCase):
             )
             with self.subTest(child=child), self.assertRaises(ValidationError):
                 model._sanitize_svg_content(base64.b64encode(svg))
+
+    def test_a4_transform_keeps_fractional_pixels(self):
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm"/>'
+        _, (width, height) = parse_drawing(base64.b64encode(svg))
+        self.assertAlmostEqual(width, 297 * 300 / 25.4)
+        self.assertAlmostEqual(height, 210 * 300 / 25.4)
+
+    def test_stylesheet_rejects_external_resources_and_layout_overrides(self):
+        for css in (
+            b'@import "https://example.org/theme.css";',
+            b'@font-face {src:url("https://example.org/font")}',
+            b'@font-face {src:url("#unknown") format(svg)}',
+            b'.line {fill:url("https://example.org/color")}',
+            b".page {width:100000px}",
+        ):
+            svg = (
+                b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">'
+                b"<style>" + css + b"</style></svg>"
+            )
+            with self.subTest(css=css), self.assertRaises(ValidationError):
+                parse_drawing(base64.b64encode(svg))

@@ -278,3 +278,7 @@ Actualización 19.0.12.3.4
 Se vuelven a admitir fuentes SVG 1.1 incrustadas y sus glifos en planos
 existentes. No es necesario volver a cargar los archivos. No se descargan
 fuentes externas. CairoSVG usa las fuentes del sistema para el texto del PNG.
+Se conservan los estilos estáticos de clases de dibujo y las referencias
+a fuentes del propio SVG. Se omiten los datos de edición de Inkscape
+(perspective y namedview) en la copia procesada. Se mantiene la precisión
+de las dimensiones físicas hasta que CairoSVG rasteriza el plano.

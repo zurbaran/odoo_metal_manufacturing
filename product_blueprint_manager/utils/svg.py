@@ -4,6 +4,7 @@ import base64
 import math
 import re
 
+import tinycss2
 from lxml import etree
 
 from odoo import _
@@ -23,11 +24,72 @@ _UNITS = {
 _ELEMENTS = set(
     "svg g defs title desc metadata path line polyline polygon rect circle ellipse "
     "text tspan textPath linearGradient radialGradient stop clipPath mask marker "
-    "pattern symbol use "
+    "pattern symbol use style "
     # SVG 1.1 font outlines embedded by drawing tools. External font-face-uri
     # remains unsupported. Every descendant and attribute is checked below.
     "font font-face font-face-src font-face-name glyph missing-glyph hkern vkern".split()
 )
+
+
+_EDITOR_NODES = (
+    f"{{{_SVG}}}metadata",
+    "{http://www.inkscape.org/namespaces/inkscape}perspective",
+    "{http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd}namedview",
+)
+_PAINT = set(
+    "fill fill-rule fill-opacity stroke stroke-width stroke-linecap stroke-linejoin "
+    "stroke-dasharray stroke-dashoffset stroke-opacity stroke-miterlimit opacity "
+    "font-family font-size font-weight font-style text-anchor letter-spacing".split()
+)
+_CSS_VALUES = {
+    "ident",
+    "string",
+    "number",
+    "percentage",
+    "dimension",
+    "hash",
+    "whitespace",
+}
+
+
+def _validate_stylesheet(node, font_ids):
+    """Allow static class rules and references to embedded SVG fonts only."""
+    if len(node) or node.get("type", "text/css").lower() != "text/css":
+        raise ValidationError(_("Invalid SVG stylesheet."))
+    rules = tinycss2.parse_stylesheet(
+        node.text or "", skip_comments=True, skip_whitespace=True
+    )
+    for rule in rules:
+        font = rule.type == "at-rule" and rule.lower_at_keyword == "font-face"
+        if font:
+            if rule.content is None or tinycss2.serialize(rule.prelude).strip():
+                raise ValidationError(_("Invalid SVG font declaration."))
+        elif rule.type != "qualified-rule" or not re.fullmatch(
+            r"\.[\w-]+", tinycss2.serialize(rule.prelude).strip()
+        ):
+            raise ValidationError(_("Unsupported SVG stylesheet rule."))
+        declarations = tinycss2.parse_declaration_list(
+            rule.content, skip_comments=True, skip_whitespace=True
+        )
+        for decl in declarations:
+            if decl.type != "declaration":
+                raise ValidationError(_("Invalid SVG style declaration."))
+            if font and decl.lower_name == "src":
+                source = tinycss2.serialize(decl.value).strip()
+                match = re.fullmatch(
+                    r"""url\(\s*(["']?)#([\w.:-]+)\1\s*\)(?:\s+format\(svg\))?""",
+                    source,
+                    re.I,
+                )
+                if not match or match[2] not in font_ids:
+                    raise ValidationError(_("SVG fonts must be embedded."))
+                continue
+            if decl.lower_name not in _PAINT or any(
+                token.type not in _CSS_VALUES
+                and not (token.type == "literal" and token.value == ",")
+                for token in decl.value
+            ):
+                raise ValidationError(_("Unsupported SVG style: %s", decl.name))
 
 
 def _pixels(size, fallback):
@@ -70,12 +132,15 @@ def parse_drawing(encoded):
     height = _pixels(root.get("height"), view[3])
     if not (1 <= width <= 8192 and 1 <= height <= 8192 and width * height <= 24000000):
         raise ValidationError(_("Invalid SVG dimensions or drawing too large."))
-    for node in list(root.iter(f"{{{_SVG}}}metadata")):
+    for node in list(root.iter(*_EDITOR_NODES)):
         node.getparent().remove(node)
+    font_ids = {font.get("id") for font in root.iter(f"{{{_SVG}}}font")}
     for node in root.iter():
         tag = etree.QName(node)
         if tag.namespace != _SVG or tag.localname not in _ELEMENTS:
             raise ValidationError(_("Unsupported SVG element: %s", tag.localname))
+        if tag.localname == "style":
+            _validate_stylesheet(node, font_ids)
         for key, value in node.attrib.items():
             name = etree.QName(key).localname.lower()
             if name.startswith("on") or name in {"base", "src"}:
@@ -89,4 +154,6 @@ def parse_drawing(encoded):
             clean = re.sub(r"url\(\s*#[\w.:-]+\s*\)", "", value, flags=re.I)
             if re.search(r"url\s*\(|@import|javascript:|/\*|\\", clean, re.I):
                 raise ValidationError(_("Unsupported SVG resource."))
-    return root, (round(width), round(height))
+    # Cairo rounds the canvas after computing the viewBox transform.
+    # Rounding physical units earlier shifts fine strokes on A4 drawings.
+    return root, (width, height)

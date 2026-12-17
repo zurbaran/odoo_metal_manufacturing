@@ -36,7 +36,7 @@
         "reports/purchase_order_report.xml",
         "reports/blueprint_report.xml",
     ],
-    "external_dependencies": {"python": ["cairosvg"]},
+    "external_dependencies": {"python": ["cairosvg", "tinycss2"]},
     "installable": True,
     "application": True,
     "license": "AGPL-3",
