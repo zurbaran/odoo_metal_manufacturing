@@ -150,7 +150,7 @@
     <template id="report_sale_order_blueprint_document">
         <t t-set="doc" t-value="doc.with_context(lang=doc.partner_id.lang)"/>
 
-        <t t-foreach="doc.order_line" t-as="line" t-index="line_index">
+        <t t-foreach="doc.order_line" t-as="line">
             <t t-set="evaluated_blueprints" t-value="line._get_evaluated_blueprint()"/>
             <t t-if="evaluated_blueprints and len(evaluated_blueprints) > 0">
                 <t t-foreach="evaluated_blueprints" t-as="blueprint">

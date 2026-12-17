@@ -62,7 +62,7 @@
                     Cada `line` representa una `purchase.order.line`/`sale.order.line`
                     según cómo se haya vinculado el reporte.
                 -->
-                <t t-foreach="doc.order_line" t-as="line" t-index="line_index">
+                <t t-foreach="doc.order_line" t-as="line">
                     <!--
                         Obtenemos los planos evaluados para esta línea, filtrando
                         solo los de tipo 'purchase' (orden de compra).

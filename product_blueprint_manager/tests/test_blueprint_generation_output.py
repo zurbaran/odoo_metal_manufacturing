@@ -74,3 +74,66 @@ class TestBlueprintGeneration(TransactionCase):
         ):
             with self.assertRaises(ValidationError):
                 plans.write({"file": base64.b64encode(invalid)})
+
+    def test_embedded_svg_font_and_evaluated_dimension(self):
+        svg = b"""<svg xmlns="http://www.w3.org/2000/svg" width="160" height="70">
+          <defs>
+            <font id="drawing" horiz-adv-x="600">
+              <font-face font-family="Drawing" units-per-em="1000">
+                <font-face-src><font-face-name name="Drawing"/></font-face-src>
+              </font-face>
+              <missing-glyph horiz-adv-x="500"/>
+              <glyph unicode="A" d="M0 0L200 500L400 0Z"/>
+              <hkern u1="A" u2="V" k="50"/>
+              <vkern u1="A" u2="V" k="10"/>
+            </font>
+          </defs>
+          <text x="5" y="24" font-family="Drawing">A</text>
+          <text id="measure" class="odoo-formula" x="20" y="50">{{Ancho}}</text>
+        </svg>"""
+        product = self.env["product.product"].create({"name": "Panel"})
+        order = self.env["sale.order"].create(
+            {"partner_id": self.env.company.partner_id.id}
+        )
+        line = self.env["sale.order.line"].create(
+            {"product_id": product.id, "order_id": order.id}
+        )
+        plan = self.env["product.blueprint"].create(
+            {
+                "name": "Embedded font",
+                "product_id": product.product_tmpl_id.id,
+                "file": base64.b64encode(svg),
+            }
+        )
+        label = self.env["product.blueprint.formula.name"].search(
+            [("blueprint_id", "=", plan.id), ("name", "=", "Ancho")]
+        )
+        self.env["product.blueprint.formula"].create(
+            {
+                "name": label.id,
+                "blueprint_id": plan.id,
+                "product_id": plan.product_id.id,
+                "formula_expression": "200 + 15",
+            }
+        )
+        (result,) = line._get_evaluated_blueprint()
+        self.assertTrue(base64.b64decode(result["png_base64"]).startswith(b"\x89PNG"))
+        attachment = self.env["ir.attachment"].browse(result["attachment_id"])
+        evaluated = base64.b64decode(attachment.datas)
+        self.assertIn(b'<font id="drawing"', evaluated)
+        self.assertIn(b">215</text>", evaluated)
+
+    def test_embedded_font_is_still_validated(self):
+        model = self.env["product.blueprint"]
+        for child in (
+            b'<font-face><font-face-src><font-face-uri href="https://example.org/font"/></font-face-src></font-face>',
+            b'<glyph onload="invalid"/>',
+            b"<glyph><script/></glyph>",
+            b'<glyph><use href="https://example.org/drawing.svg"/></glyph>',
+        ):
+            svg = (
+                b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">'
+                b"<defs><font>" + child + b"</font></defs></svg>"
+            )
+            with self.subTest(child=child), self.assertRaises(ValidationError):
+                model._sanitize_svg_content(base64.b64encode(svg))

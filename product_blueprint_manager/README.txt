@@ -272,3 +272,9 @@ estilos en línea, dimensiones explícitas o viewBox, referencias locales
 y sin imágenes enlazadas, scripts ni hojas de estilo. Límites de 5 MiB,
 8192 píxeles por eje y 24 megapíxeles a 300 ppp.
 La impresión desde fabricación exige una sola línea de venta identificable.
+
+Actualización 19.0.12.3.4
+-------------------------
+Se vuelven a admitir fuentes SVG 1.1 incrustadas y sus glifos en planos
+existentes. No es necesario volver a cargar los archivos. No se descargan
+fuentes externas. CairoSVG usa las fuentes del sistema para el texto del PNG.

@@ -23,7 +23,10 @@ _UNITS = {
 _ELEMENTS = set(
     "svg g defs title desc metadata path line polyline polygon rect circle ellipse "
     "text tspan textPath linearGradient radialGradient stop clipPath mask marker "
-    "pattern symbol use".split()
+    "pattern symbol use "
+    # SVG 1.1 font outlines embedded by drawing tools. External font-face-uri
+    # remains unsupported. Every descendant and attribute is checked below.
+    "font font-face font-face-src font-face-name glyph missing-glyph hkern vkern".split()
 )
 
 
