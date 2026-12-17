@@ -1,3 +1,4 @@
+"""Pruebas de regresión de la descarga nativa de ficheros BOE (HttpCase y navegador)."""
 import base64
 import json
 from urllib.parse import urlencode
@@ -7,7 +8,9 @@ from odoo.tests.common import HttpCase, tagged
 
 @tagged("post_install", "-at_install")
 class TestNativeBoeDownload(HttpCase):
+    """Regresión de la descarga binaria nativa del fichero BOE (ruta /web/content y campo binario en navegador)."""
     def test_native_content_route_downloads_boe_bytes(self):
+        """La ruta /web/content devuelve los bytes exactos y el nombre de fichero en la cabecera."""
         contents = b"BOE regression export\r\n"
         wizard = self.env["l10n.es.aeat.report.export_to_boe"].create(
             {
@@ -33,7 +36,9 @@ class TestNativeBoeDownload(HttpCase):
         self.assertEqual(response.content, contents)
         self.assertIn("modelo_303.txt", response.headers["Content-Disposition"])
 
+    # Prueba del componente binario: depende de APIs internas de Odoo (odoo.loader.modules); puede romperse en otra versión.
     def test_native_binary_component_download_in_browser(self):
+        """En el navegador, el campo binario descarga los bytes correctos con POST para el placeholder y GET para la URL."""
         contents = b"BOE browser regression export\r\n"
         wizard = self.env["l10n.es.aeat.report.export_to_boe"].create(
             {

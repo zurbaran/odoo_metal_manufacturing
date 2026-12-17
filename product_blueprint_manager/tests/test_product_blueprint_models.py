@@ -1,3 +1,5 @@
+"""Pruebas de los modelos de planos: extracción de fórmulas al crear."""
+
 import base64
 
 from odoo.tests.common import TransactionCase, tagged
@@ -5,13 +7,16 @@ from odoo.tests.common import TransactionCase, tagged
 
 @tagged("-at_install", "post_install")
 class TestProductBlueprintModels(TransactionCase):
+    """Pruebas de la extracción de fórmulas al crear y al reprocesar planos."""
     def setUp(self):
+        """Crea la plantilla de producto de prueba sobre la que se crean los planos."""
         super().setUp()
         self.product_template = self.env["product.template"].create(
             {"name": "Producto Blueprint Test"}
         )
 
     def _create_blueprint(self, name, svg):
+        """Crea un plano de fabricación con el nombre y el SVG indicados (en base64)."""
         return self.env["product.blueprint"].create(
             {
                 "name": name,
@@ -23,6 +28,7 @@ class TestProductBlueprintModels(TransactionCase):
         )
 
     def test_formula_extraction_on_create(self):
+        """Al crear el plano, se registra la etiqueta de fórmula del SVG."""
         svg = (
             b'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">'
             b'<text id="formula-ancho" class="odoo-formula">{{Ancho}}</text>'
@@ -40,6 +46,7 @@ class TestProductBlueprintModels(TransactionCase):
         self.assertEqual(len(formula_name), 1)
 
     def test_formula_extraction_is_idempotent(self):
+        """Reprocesar el mismo SVG no duplica las etiquetas."""
         svg = (
             b'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">'
             b'<text id="formula-valor1" class="odoo-formula">{{Valor1}}</text>'

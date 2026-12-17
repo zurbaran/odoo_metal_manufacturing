@@ -1,3 +1,5 @@
+# Workflow de CI principal: pruebas de todos los módulos del repositorio en Odoo 19 con PostgreSQL 16.
+# Descarga Odoo 19 y repositorios OCA fijados, instala dependencias, ejecuta los tests de módulo y comprueba plantillas de factura, presupuesto y correo, y que el arranque normal no importa el framework de tests.
 name: Odoo 19 tests
 
 on:

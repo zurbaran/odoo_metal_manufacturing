@@ -1,3 +1,5 @@
+"""Pruebas de integración de los informes y acciones de impresión de planos."""
+
 import base64
 
 from odoo import Command
@@ -7,7 +9,9 @@ from odoo.tests.common import TransactionCase, tagged
 
 @tagged("-at_install", "post_install")
 class TestBlueprintReport(TransactionCase):
+    """Pruebas de integración de las acciones de impresión y los informes de planos."""
     def test_action_print_blueprint(self):
+        """La acción de imprimir planos de venta apunta al informe correcto en PDF."""
         partner = self.env["res.partner"].create({"name": "Blueprint Report Partner"})
         order = self.env["sale.order"].create({"partner_id": partner.id})
 
@@ -21,6 +25,7 @@ class TestBlueprintReport(TransactionCase):
         self.assertEqual(report_action.get("report_type"), "qweb-pdf")
 
     def test_mrp_blueprint_uses_odoo19_stock_reference(self):
+        """La impresión desde la OF usa la referencia de venta y falla si hay varias líneas."""
         partner = self.env["res.partner"].create({"name": "MRP blueprint partner"})
         order = self.env["sale.order"].create({"partner_id": partner.id})
         product = self.env["product.product"].create({"name": "Blueprint assembly"})
@@ -58,6 +63,7 @@ class TestBlueprintReport(TransactionCase):
             production.action_print_blueprint_mrp()
 
     def test_child_mo_uses_only_unambiguous_sale_line(self):
+        """Una OF hija solo imprime si puede identificar una única línea de venta."""
         order = self.env["sale.order"].create(
             {"partner_id": self.env.company.partner_id.id}
         )
@@ -105,6 +111,7 @@ class TestBlueprintReport(TransactionCase):
         self.assertEqual(report["context"]["active_ids"], line.ids)
 
     def test_mrp_tracks_sale_paperformat(self):
+        """El formato de papel del plano de OF sigue al del plano de venta."""
         sale = self.env.ref(
             "product_blueprint_manager.action_report_sale_order_blueprint"
         )

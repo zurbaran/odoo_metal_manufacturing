@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+Vista heredada de account.report_invoice_document (factura de cliente).
+Cambia las direcciones a formato de contacto (sin marcador, con teléfono y email),
+y oculta las columnas de impuestos de líneas normales y agrupadas (Odoo 19 las renderiza por separado).
+-->
 <odoo>
     <template
         id="invoice_report_custom"

@@ -1,3 +1,9 @@
+<!--
+    Archivo: views/product_views.xml
+    Qué hace: añade la pestaña "Planos y Fórmulas" a la ficha de producto
+    (product.template), con los planos (product.blueprint), sus condiciones
+    y las fórmulas (product.blueprint.formula) editables en línea.
+-->
 <odoo>
     <!--
         Vista heredada del formulario de product.template para añadir

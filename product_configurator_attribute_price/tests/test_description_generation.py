@@ -1,10 +1,13 @@
+"""Tests de generación del nombre de la línea de pedido con las medidas personalizadas."""
 from odoo.tests.common import TransactionCase, tagged
 
 
 @tagged("post_install", "-at_install")
 class TestDescriptionGeneration(TransactionCase):
+    """Prueba que el nombre de la línea incluya el atributo personalizado y la descripción comercial."""
     @classmethod
     def setUpClass(cls):
+        """Crea un atributo de medida 'Alto' con valor personalizado y un producto base con descripción comercial."""
         super().setUpClass()
         cls.attribute = cls.env["product.attribute"].create(
             {"name": "Alto", "create_variant": "no_variant"}
@@ -41,6 +44,7 @@ class TestDescriptionGeneration(TransactionCase):
         cls.order = cls.env["sale.order"].create({"partner_id": partner.id})
 
     def test_description_contains_custom_attribute(self):
+        """Comprueba que el nombre contiene 'Alto: mmA: 1456' y el texto comercial del producto."""
         self.product_template.description_sale = "Texto comercial"
         line = self.env["sale.order.line"].create(
             {

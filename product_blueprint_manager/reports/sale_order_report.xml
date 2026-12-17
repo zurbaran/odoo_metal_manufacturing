@@ -1,3 +1,15 @@
+<!--
+    Archivo: reports/sale_order_report.xml
+    Qué hace: plantillas QWeb de los planos de fabricación de pedido de venta:
+      - report_sale_order_blueprint_page: una página por plano (cabecera,
+        direcciones, atributos e imagen PNG).
+      - report_sale_order_blueprint_document: recorre las líneas del pedido.
+      - report_sale_order_blueprint: envoltorio (web.html_container).
+      - report_mrp_blueprint_line: informe de una sola línea (desde la OF).
+    ATENCIÓN: report_sale_order_blueprint_page usa la variable line_index, que
+    solo la define report_mrp_blueprint_line. En report_sale_order_blueprint_document
+    no se define; revisar en Odoo real si el informe de pedido completo falla.
+-->
 <odoo>
     <!-- Página individual: 1 plano = 1 llamada a web.external_layout -->
     <template id="report_sale_order_blueprint_page">

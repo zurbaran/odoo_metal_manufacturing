@@ -1,3 +1,8 @@
+<!--
+    Archivo: views/product_blueprint_formula_views.xml
+    Qué hace: define la vista de lista de fórmulas (product.blueprint.formula)
+    y la hace la vista principal de la acción "Formulas" del menú.
+-->
 <odoo>
     <!--
         Vista de lista para el modelo `product.blueprint.formula`.

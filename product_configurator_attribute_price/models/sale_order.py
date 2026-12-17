@@ -1,10 +1,13 @@
+"""Extiende sale.order: al confirmar el pedido vuelve a calcular el precio de las líneas con fórmulas."""
 from odoo import models
 
 
 class SaleOrder(models.Model):
+    """Extensión de sale.order: revalida los precios con fórmulas antes de confirmar."""
     _inherit = "sale.order"
 
     def action_confirm(self):
+        """Recalcula el precio de cada línea que tenga atributos con fórmula, y después confirma el pedido de forma nativa."""
         # Revalidate existing quotations even if a manual price skips recomputation.
         for record in self.order_line:
             if record.display_type or record.is_downpayment or not record.product_id:

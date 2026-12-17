@@ -1,3 +1,11 @@
+"""Modelo ``product.blueprint.condition``: condiciones para mostrar un plano.
+
+Un plano (``product.blueprint``) puede llevar una o varias condiciones. Cada
+condición dice: "el atributo X de la línea de venta debe tener alguno de estos
+valores". Si se cumplen todas las condiciones de un plano, el plano se incluye
+en el informe.
+"""
+
 from odoo import api, fields, models  # pyright: ignore[reportMissingImports]
 
 # ---------------------------------------------------------------------------
@@ -17,6 +25,8 @@ from odoo import api, fields, models  # pyright: ignore[reportMissingImports]
 
 
 class ProductBlueprintCondition(models.Model):
+    """Condición de aplicación de un plano sobre un atributo y sus valores."""
+
     _name = "product.blueprint.condition"
     _description = "Condición del Plano de Producto"
 
@@ -64,6 +74,11 @@ class ProductBlueprintCondition(models.Model):
 
     @api.onchange("blueprint_id")
     def _onchange_blueprint_id(self):
+        """Al cambiar el plano, limita atributos y valores a los del producto.
+
+        Si no hay plano o producto, vacía atributo y valores y bloquea la
+        selección hasta que se elija un plano válido.
+        """
         # Si hay blueprint y producto, limitar los atributos
         # al conjunto de atributos configurados en la plantilla
         # del producto del plano. Esto evita seleccionar atributos
@@ -98,6 +113,7 @@ class ProductBlueprintCondition(models.Model):
 
     @api.onchange("attribute_id")
     def _onchange_attribute_id(self):
+        """Al cambiar el atributo, limita los valores a los de ese atributo."""
         # Limita valores solo a los del atributo seleccionado
         # para evitar mezclar valores de otros atributos.
         if self.attribute_id:

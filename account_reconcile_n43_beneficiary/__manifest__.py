@@ -9,14 +9,17 @@
     "author": "Antonio Caballero",
     "maintainer": "Antonio Caballero",
     "website": "https://github.com/zurbaran/odoo_metal_manufacturing",
+    # Depende de account_reconcile_oca (conciliación OCA) y del importador N43 español.
     "depends": [
         "account_reconcile_oca",
         "l10n_es_account_statement_import_n43",
     ],
+    # Vistas: opción de diario y vista de reglas de conciliación.
     "data": [
         "views/account_journal_views.xml",
         "views/account_reconcile_model_views.xml",
     ],
+    # Al instalar, migra los mapeos de 18.0 (hooks.py).
     "post_init_hook": "post_init_hook",
     "installable": True,
 }

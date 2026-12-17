@@ -1,3 +1,4 @@
+"""Tests del socio de nóminas y de la alternancia 2026 (Odoo 19)."""
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase, tagged
@@ -5,8 +6,10 @@ from odoo.tests.common import TransactionCase, tagged
 
 @tagged("post_install", "-at_install")
 class TestPayrollPartner(TransactionCase):
+    """Pruebas del socio de los apuntes de nómina, de las etiquetas fiscales y de las validaciones de alternancia 2026."""
     @classmethod
     def setUpClass(cls):
+        """Crea empleado, cuentas PGC, registro de contribución, reglas (base, retención, neto), impuesto con etiqueta y estructura de prueba."""
         super().setUpClass()
         cls.employee = cls.env["hr.employee"].create(
             {"name": "Payroll migration employee"}
@@ -79,6 +82,7 @@ class TestPayrollPartner(TransactionCase):
 
     @classmethod
     def _account(cls, code, kind):
+        """Crea una cuenta de prueba con el código y tipo indicados."""
         return cls.env["account.account"].create(
             {
                 "name": "Payroll " + code,
@@ -90,6 +94,7 @@ class TestPayrollPartner(TransactionCase):
 
     @classmethod
     def _rule(cls, code, **values):
+        """Crea una regla salarial de prueba con importe fijo y los valores indicados."""
         return cls.env["hr.salary.rule"].create(
             {
                 "name": code,
@@ -100,6 +105,7 @@ class TestPayrollPartner(TransactionCase):
         )
 
     def _slip(self, structure=None, **values):
+        """Crea una nómina de enero de 2026 del empleado de prueba con la estructura indicada."""
         structure = structure or self.structure
         self.employee.version_id.struct_id = structure
         return self.env["hr.payslip"].create(
@@ -115,6 +121,7 @@ class TestPayrollPartner(TransactionCase):
         )
 
     def _line(self, slip, rule):
+        """Crea una línea de nómina de prueba (importe 100) asociada a la regla indicada."""
         return self.env["hr.payslip.line"].create(
             {
                 "slip_id": slip.id,
@@ -126,6 +133,7 @@ class TestPayrollPartner(TransactionCase):
         )
 
     def test_posting_preserves_employee_authority_and_fiscal_tags(self):
+        """Al contabilizar, sueldos y neto llevan el contacto del empleado, la retención la autoridad, y las etiquetas fiscales se conservan; el asiento cuadra."""
         slip = self._slip()
         slip.action_payslip_done()
         self.assertEqual(slip.move_id.state, "posted")
@@ -146,6 +154,7 @@ class TestPayrollPartner(TransactionCase):
         self.assertAlmostEqual(sum(lines.mapped("balance")), 0)
 
     def test_credit_note_reverses_amounts_and_keeps_partners(self):
+        """Una nómina rectificativa invierte los importes y mantiene los socios; el asiento cuadra."""
         slip = self._slip(credit_note=True)
         slip.action_payslip_done()
         lines = slip.move_id.line_ids
@@ -158,6 +167,7 @@ class TestPayrollPartner(TransactionCase):
         self.assertAlmostEqual(sum(lines.mapped("balance")), 0)
 
     def test_465_current_also_uses_employee_not_register(self):
+        """Una cuenta 465 corriente usa al empleado, no el registro de contribución."""
         self.net.write(
             {"account_credit": self.current.id, "register_id": self.register.id}
         )
@@ -165,6 +175,7 @@ class TestPayrollPartner(TransactionCase):
         self.assertEqual(line._get_partner_id(True), self.employee.work_contact_id.id)
 
     def test_other_accounts_delegate_to_oca(self):
+        """Otras cuentas usan el comportamiento nativo de OCA (registro para haber de 410; sin socio para apunte sin impuesto)."""
         other = self._account("410001", "liability_payable")
         self.net.write({"account_credit": other.id, "register_id": self.register.id})
         self.assertEqual(
@@ -174,12 +185,14 @@ class TestPayrollPartner(TransactionCase):
         self.assertFalse(self._line(self._slip(), self.base)._get_partner_id(False))
 
     def test_missing_employee_contact_is_rejected(self):
+        """Sin contacto de trabajo ni cuenta bancaria, el socio del empleado no se puede resolver (UserError)."""
         self.employee.work_contact_id = False
         self.assertFalse(self.employee.primary_bank_account_id)
         with self.assertRaises(UserError):
             self._line(self._slip(), self.net)._get_partner_id(True)
 
     def test_bank_contact_fallback_uses_odoo19_primary_account(self):
+        """Sin contacto de trabajo, el socio se toma del titular de la cuenta bancaria principal."""
         partner = self.employee.work_contact_id
         bank = self.env["res.partner.bank"].create(
             {
@@ -195,6 +208,7 @@ class TestPayrollPartner(TransactionCase):
         )
 
     def test_authority_accounts_require_valid_register(self):
+        """Las cuentas de autoridad exigen un registro con contacto de la misma compañía."""
         for account in (self.withholding, self.social):
             self.tax_rule.write({"account_credit": account.id, "register_id": False})
             with self.assertRaises(UserError):
@@ -207,6 +221,7 @@ class TestPayrollPartner(TransactionCase):
             self._line(self._slip(), self.tax_rule)._get_partner_id(True)
 
     def _alternance(self):
+        """Crea la estructura sintética ES_FORM_ALT_2026 con las 16 reglas FA26_*."""
         codes = [
             "BASE",
             "EXTRA",
@@ -243,6 +258,7 @@ class TestPayrollPartner(TransactionCase):
         )
 
     def test_alternance_computes_days_and_rules_then_posts(self):
+        """La nómina de alternancia calcula días y reglas, contabiliza y no admite una segunda confirmación."""
         slip = self._slip(self._alternance())
         self.assertFalse(slip.line_ids)
         slip.action_payslip_done()
@@ -259,12 +275,14 @@ class TestPayrollPartner(TransactionCase):
             slip.action_payslip_done()
 
     def test_alternance_rejects_duplicate_period(self):
+        """No se puede confirmar dos nóminas de alternancia para el mismo período."""
         structure = self._alternance()
         self._slip(structure).action_payslip_done()
         with self.assertRaises(UserError):
             self._slip(structure).action_payslip_done()
 
     def test_alternance_rejects_partial_month_and_other_year(self):
+        """Rechaza periodos parciales y ejercicios distintos de 2026."""
         structure = self._alternance()
         for dates in [
             {"date_from": "2026-01-02"},
@@ -274,6 +292,7 @@ class TestPayrollPartner(TransactionCase):
                 self._slip(structure, **dates).action_payslip_done()
 
     def test_alternance_rejects_missing_rules(self):
+        """Rechaza la nómina si falta una regla requerida (FA26_FP_T)."""
         structure = self._alternance()
         structure.rule_ids = structure.rule_ids.filtered(
             lambda row: row.code != "FA26_FP_T"
@@ -282,6 +301,7 @@ class TestPayrollPartner(TransactionCase):
             self._slip(structure).action_payslip_done()
 
     def test_posting_uses_payslip_company_for_property_accounts(self):
+        """Con una segunda compañía, las cuentas y el diario se toman de la compañía de la nómina."""
         company = self.env["res.company"].create({"name": "Payroll second company"})
         employee = (
             self.env["hr.employee"]
@@ -370,6 +390,7 @@ class TestPayrollPartner(TransactionCase):
         self.assertEqual(slip.move_id.state, "posted")
 
     def test_company_policy_rejects_bad_configuration(self):
+        """Un parámetro de configuración incompleto ({'year': 2026}) provoca UserError al confirmar."""
         slip = self._slip(self._alternance())
         key = f"payroll_account_employee_partner.{slip.company_id.id}.structure.{slip.struct_id.code}"
         self.env["ir.config_parameter"].sudo().set_param(key, '{"year": 2026}')

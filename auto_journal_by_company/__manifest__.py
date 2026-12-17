@@ -6,6 +6,7 @@
     "author": "Antonio Caballero",
     "maintainer": "Antonio Caballero",
     "website": "https://github.com/zurbaran/odoo_metal_manufacturing",
+    # Depende solo de account (contabilidad). Sin vistas ni datos.
     "depends": ["account"],
     "data": [],
     "installable": True,

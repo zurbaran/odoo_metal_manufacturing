@@ -1,3 +1,4 @@
+"""Tests de generación de planos: adjuntos, límites de SVG, fuentes incrustadas, transformaciones y cambio de tipo."""
 import base64
 
 from odoo.exceptions import ValidationError
@@ -9,7 +10,9 @@ from ..utils.svg import parse_drawing
 
 @tagged("-at_install", "post_install")
 class TestBlueprintGeneration(TransactionCase):
+    """Pruebas de la generación de adjuntos SVG/PNG y de las validaciones del SVG."""
     def test_attachment_generated(self):
+        """Comprueba que se genera el adjunto SVG y el PNG, y que un plano con fórmula sin valor da error."""
         template = self.env["product.template"].create(
             {"name": "Blueprint Generation Product"}
         )
@@ -59,6 +62,7 @@ class TestBlueprintGeneration(TransactionCase):
             line._get_evaluated_blueprint()
 
     def test_batch_write_and_svg_limits(self):
+        """Comprueba escritura en lote y que los SVG no válidos o con script se rechazan."""
         template = self.env["product.template"].create({"name": "Drawing"})
         model = self.env["product.blueprint"]
         svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"/>'
@@ -79,6 +83,7 @@ class TestBlueprintGeneration(TransactionCase):
                 plans.write({"file": base64.b64encode(invalid)})
 
     def test_embedded_svg_font_and_evaluated_dimension(self):
+        """Comprueba que una fuente SVG incrustada se conserva y que la cota se sustituye por su valor."""
         svg = b"""<svg xmlns="http://www.w3.org/2000/svg" width="160" height="70">
           <defs>
             <perspective xmlns="http://www.inkscape.org/namespaces/inkscape"/>
@@ -138,6 +143,7 @@ class TestBlueprintGeneration(TransactionCase):
         self.assertNotIn(b"<perspective", evaluated)
 
     def test_embedded_font_is_still_validated(self):
+        """Comprueba que las fuentes incrustadas con recursos externos o scripts se rechazan."""
         model = self.env["product.blueprint"]
         for child in (
             b'<font-face><font-face-src><font-face-uri href="https://example.org/font"/></font-face-src></font-face>',
@@ -153,12 +159,14 @@ class TestBlueprintGeneration(TransactionCase):
                 model._sanitize_svg_content(base64.b64encode(svg))
 
     def test_a4_transform_keeps_fractional_pixels(self):
+        """Comprueba la conversión de mm a píxeles (297×210 mm A4) a 300 ppp."""
         svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm"/>'
         _, (width, height) = parse_drawing(base64.b64encode(svg))
         self.assertAlmostEqual(width, 297 * 300 / 25.4)
         self.assertAlmostEqual(height, 210 * 300 / 25.4)
 
     def test_stylesheet_rejects_external_resources_and_layout_overrides(self):
+        """Comprueba que las hojas de estilo con recursos externos o tamaños de página se rechazan."""
         for css in (
             b'@import "https://example.org/theme.css";',
             b'@font-face {src:url("https://example.org/font")}',
@@ -174,6 +182,7 @@ class TestBlueprintGeneration(TransactionCase):
                 parse_drawing(base64.b64encode(svg))
 
     def test_grouped_class_colors(self):
+        """Comprueba colores rgb()/rgba() en selectores agrupados y que las formas no válidas se rechazan."""
         svg = b"""<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
           <style>.a, .b {fill:rgb(120,20,20); stroke:rgba(0,0,0,0.5)}</style>
           <rect class="b" width="20" height="20"/>
@@ -190,6 +199,7 @@ class TestBlueprintGeneration(TransactionCase):
                 parse_drawing(base64.b64encode(invalid))
 
     def test_switch_type_only_replaces_same_plan_and_line(self):
+        """Al cambiar el tipo de un plano, solo se sustituyen sus adjuntos de la misma línea."""
         product = self.env["product.product"].create({"name": "Panel"})
         order = self.env["sale.order"].create(
             {"partner_id": self.env.company.partner_id.id}
@@ -212,6 +222,7 @@ class TestBlueprintGeneration(TransactionCase):
         attachments = self.env["ir.attachment"]
 
         def generated(record, kind):
+            """Devuelve, por nombre de plano, el adjunto generado para un registro y un tipo (fabricación o compra)."""
             return {
                 item["blueprint_name"]: attachments.browse(item["attachment_id"])
                 for item in record._get_evaluated_blueprint(kind)

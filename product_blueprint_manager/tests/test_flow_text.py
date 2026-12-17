@@ -1,3 +1,4 @@
+"""Tests del texto fluido de Inkscape (flowRoot) y de la validación de SVG de planos."""
 import base64
 from io import BytesIO
 
@@ -11,6 +12,7 @@ from ..utils.svg import parse_drawing
 
 
 def drawing(content):
+    """Crea un SVG en base64 con un marco de texto fluido (flowRoot) que contiene ``content``."""
     return base64.b64encode(
         (
             '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80">'
@@ -24,8 +26,10 @@ def drawing(content):
 
 @tagged("-at_install", "post_install")
 class TestInkscapeFlow(TransactionCase):
+    """Pruebas del texto fluido de Inkscape y de las validaciones de SVG de Inkscape."""
     @classmethod
     def setUpClass(cls):
+        """Crea un producto, un pedido, una línea de venta y un plano base con marco de texto fluido."""
         super().setUpClass()
         product = cls.env["product.product"].create({"name": "Panel"})
         order = cls.env["sale.order"].create(
@@ -43,6 +47,7 @@ class TestInkscapeFlow(TransactionCase):
         )
 
     def test_empty_frame_never_paints_its_rectangle(self):
+        """Un marco vacío no dibuja su rectángulo en el PNG."""
         original = self.plan.file
         (result,) = self.line._get_evaluated_blueprint()
         png = Image.open(BytesIO(base64.b64decode(result["png_base64"])))
@@ -51,6 +56,7 @@ class TestInkscapeFlow(TransactionCase):
         self.assertIn(b"flowRoot", base64.b64decode(original))
 
     def test_frame_with_text_and_dimension(self):
+        """Un marco con texto y una fórmula muestra el valor calculado (115) y no pinta el rectángulo."""
         self.plan.file = drawing(
             "<flowPara><flowSpan>Width</flowSpan></flowPara>"
             '<flowPara id="w" class="odoo-formula">{{Width}}</flowPara>'
@@ -76,6 +82,7 @@ class TestInkscapeFlow(TransactionCase):
         self.assertEqual(png.getpixel((125, 60))[-1], 0)
 
     def test_frame_children_are_checked(self):
+        """Los hijos de un marco (scripts, eventos, enlaces externos) se rechazan."""
         for child in (
             "<script/>",
             '<flowSpan onclick="invalid"/>',
@@ -85,6 +92,7 @@ class TestInkscapeFlow(TransactionCase):
                 parse_drawing(drawing(child))
 
     def test_error_identifies_failing_plan(self):
+        """El error de fórmula indica pedido, plano y etiqueta."""
         self.plan.file = drawing(
             '<flowPara id="w" class="odoo-formula">{{Missing}}</flowPara>'
         )
@@ -94,6 +102,7 @@ class TestInkscapeFlow(TransactionCase):
             self.assertIn(value, str(caught.exception))
 
     def test_editor_data_links_and_embedded_bitmap(self):
+        """Se eliminan datos de editor y enlaces, y la imagen PNG incrustada se conserva."""
         image = BytesIO()
         Image.new("RGB", (4, 4), "red").save(image, format="PNG")
         data = base64.b64encode(image.getvalue()).decode()
@@ -118,6 +127,7 @@ class TestInkscapeFlow(TransactionCase):
         self.assertEqual(png.convert("RGB").getpixel((20, 20)), (255, 0, 0))
 
     def test_unsafe_or_unprintable_objects(self):
+        """Imágenes externas, filtros, mallas u objetos no imprimibles se rechazan."""
         for content in (
             '<image href="file:///tmp/image.png"/>',
             '<image href="data:image/svg+xml;base64,PHN2Zy8+"/>',
@@ -134,6 +144,7 @@ class TestInkscapeFlow(TransactionCase):
                 parse_drawing(drawing(content))
 
     def test_library_preflight(self):
+        """La revisión de la biblioteca no escribe ni incluye planos válidos entre los fallos."""
         from ..utils.audit_library import audit_library
 
         self.plan.file = drawing("<flowPara>Width</flowPara>")
@@ -144,6 +155,7 @@ class TestInkscapeFlow(TransactionCase):
         self.assertEqual(original, self.plan.file)
 
     def test_svg2_frames_and_positioned_fallback(self):
+        """El texto con shape-inside toma la posición del rectángulo o las coordenadas propias."""
         self.plan.file = base64.b64encode(b"""<svg xmlns="http://www.w3.org/2000/svg"
           width="160" height="80">
           <defs><rect id="box" x="30" y="12" width="100" height="45"/></defs>
@@ -158,6 +170,7 @@ class TestInkscapeFlow(TransactionCase):
         self.assertEqual(svg[2][0].get("y"), "45")
 
     def test_text_source_and_flat_marker(self):
+        """Un <tref> copia el texto de <metadata> y un marcador plano se dibuja igualmente."""
         self.plan.file = base64.b64encode(b"""<svg xmlns="http://www.w3.org/2000/svg"
           width="160" height="80" xmlns:xlink="http://www.w3.org/1999/xlink">
           <metadata id="label"><title>Cut</title></metadata>

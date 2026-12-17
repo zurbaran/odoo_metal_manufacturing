@@ -1,3 +1,10 @@
+"""Modelo ``product.blueprint.formula.name``: etiquetas de fórmula de un SVG.
+
+Cada registro es una etiqueta (por ejemplo ``mmA``) encontrada en un plano
+SVG, junto con el id del nodo donde aparece y su estilo (color y tamaño de
+fuente). Sirve de referencia al definir fórmulas en ``product.blueprint.formula``.
+"""
+
 import logging
 
 from odoo import api, fields, models
@@ -30,11 +37,13 @@ class ProductBlueprintFormulaName(models.Model):
     # Campos principales
     # -------------------------------------------------------------------------
 
+    # Nombre de la etiqueta tal como aparece en el SVG (obligatorio).
     name = fields.Char(
         string="Nombre de la Etiqueta",
         required=True,
         help="Nombre de la etiqueta detectada en el plano SVG.",
     )
+    # Plano SVG en el que está la etiqueta. Si se borra el plano, se borran sus etiquetas.
     blueprint_id = fields.Many2one(
         "product.blueprint",
         string="Plano Asociado",
@@ -48,6 +57,7 @@ class ProductBlueprintFormulaName(models.Model):
     )
     # Valores visuales detectados en el nodo SVG. Se usan como valores por
     # defecto al crear la fórmula asociada, y se pueden ajustar manualmente.
+    # Color del texto (por defecto negro).
     fill_color = fields.Char(
         string="Color del Texto",
         default="#000000",
@@ -56,6 +66,7 @@ class ProductBlueprintFormulaName(models.Model):
             "Se detecta automáticamente, pero puede ser modificado."
         ),
     )
+    # Tamaño de fuente (por defecto 12 px).
     font_size = fields.Char(
         string="Tamaño de Fuente",
         default="12px",
@@ -64,6 +75,7 @@ class ProductBlueprintFormulaName(models.Model):
             "Se detecta automáticamente en el análisis del plano."
         ),
     )
+    # Id del nodo SVG (atributo id) donde está la etiqueta.
     svg_element_id = fields.Char(
         string="ID de nodo SVG",
         help="ID del elemento SVG que contiene esta fórmula.",
@@ -73,6 +85,7 @@ class ProductBlueprintFormulaName(models.Model):
     # Restricciones de integridad (API Odoo 19)
     # -------------------------------------------------------------------------
 
+    # Impide duplicar la misma etiqueta en el mismo nodo del mismo plano.
     _unique_formula_per_node = models.Constraint(
         "UNIQUE (name, blueprint_id, svg_element_id)",
         "Cada fórmula debe ser única por ID SVG dentro del mismo plano.",

@@ -1,3 +1,9 @@
+<!--
+    Archivo: views/sale_order_views.xml
+    Qué hace: añade a la cabecera del pedido de venta (sale.order) los botones
+    "Plano Fabricación" y "Plano Compra". Cada botón llama a un método Python
+    de models/sale_order.py.
+-->
 <odoo>
     <!--
         Vista heredada del formulario de pedidos de venta.

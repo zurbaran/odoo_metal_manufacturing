@@ -1,4 +1,14 @@
 /* global odoo */
+/*
+ * Script de navegador de la prueba end-to-end test_actual_boe.py.
+ * Se inyecta en la página de Odoo (browser_js) con un objeto 'fixture' previo.
+ * Pasos:
+ *   1. Abre la acción del asistente de exportación BOE (fixture.action).
+ *   2. Pulsa el botón action_get_file y espera el enlace de descarga.
+ *   3. Intercepta las XHR a /web/content para capturar método, URL, estado y cabeceras.
+ *   4. Comprueba método POST, estado 200, parámetros, bytes (base64) y nombre de fichero.
+ * Límite: depende de los selectores y del DOM de Odoo 19; si cambian, hay que actualizarlos.
+ */
 (async () => {
             const wait = async (selector) => {
                 for (let i = 0; i < 500; i++) {

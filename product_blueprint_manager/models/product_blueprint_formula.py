@@ -1,3 +1,12 @@
+"""Modelo ``product.blueprint.formula``: fórmula de cálculo de un plano.
+
+Una fórmula une una etiqueta del SVG (``product.blueprint.formula.name``)
+con una expresión matemática escrita por el usuario (``formula_expression``).
+Al generar el plano de una línea de venta, la expresión se evalúa con las
+variables de los atributos del producto y el resultado sustituye a la
+etiqueta en el dibujo.
+"""
+
 # -----------------------------------------------------------------------------
 # Modelo: product.blueprint.formula
 #
@@ -31,10 +40,13 @@ import logging
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
+# Logger del módulo: los mensajes aparecen con el prefijo [Blueprint][Formula].
 _logger = logging.getLogger(__name__)
 
 
 class ProductBlueprintFormula(models.Model):
+    """Fórmula de cálculo que se aplica a una etiqueta de un plano SVG."""
+
     _name = "product.blueprint.formula"
     _description = "Fórmula del Plano de Producto"
 
@@ -327,6 +339,7 @@ class ProductBlueprintFormula(models.Model):
     # Restricciones SQL (API Odoo 19)
     # -------------------------------------------------------------------------
 
+    # Restricción SQL: una misma etiqueta no puede tener dos fórmulas en el mismo plano.
     _unique_formula_per_blueprint = models.Constraint(
         "UNIQUE (name, blueprint_id)",
         "Ya existe una fórmula configurada para esta etiqueta en este plano.",
@@ -334,6 +347,11 @@ class ProductBlueprintFormula(models.Model):
 
     @api.constrains("blueprint_id", "product_id", "name")
     def _check_blueprint_links(self):
+        """Comprueba la coherencia de la fórmula con su plano.
+
+        La etiqueta debe pertenecer al mismo plano, y el producto de la fórmula
+        debe ser el producto del plano. Si no, lanza ``ValidationError``.
+        """
         for formula in self:
             if (formula.name.blueprint_id != formula.blueprint_id
                     or formula.product_id != formula.blueprint_id.product_id):

@@ -1,3 +1,7 @@
+# Configuración de empaquetado del módulo (PEP 517/518).
+# Indica que el paquete se construye con el backend ``whool`` (``whool.buildapi``),
+# que requiere ``whool`` durante la construcción. No define dependencias de Odoo:
+# eso va en ``__manifest__.py``.
 [build-system]
 requires = ["whool"]
 build-backend = "whool.buildapi"

@@ -1,3 +1,4 @@
+"""Tests de selección automática del diario por compañía (Odoo 19)."""
 # Copyright 2026 Camarbax
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
@@ -11,6 +12,7 @@ class TestAutoJournalByCompany(TransactionCase):
 
     @classmethod
     def setUpClass(cls):
+        """Crea una compañía de prueba con un diario de venta y otro de compra."""
         super().setUpClass()
         cls.company = cls.env["res.company"].create(
             {"name": "Auto Journal Test Company"}
@@ -33,11 +35,13 @@ class TestAutoJournalByCompany(TransactionCase):
         )
 
     def _assert_journal_for(self, move, journal_type):
+        """Comprueba que el documento tiene diario, que es de la compañía esperada y del tipo indicado."""
         self.assertTrue(move.journal_id)
         self.assertEqual(move.journal_id.company_id, self.company)
         self.assertEqual(move.journal_id.type, journal_type)
 
     def test_auto_journal_sale_invoice(self):
+        """Una factura de cliente usa un diario de venta de su compañía."""
         move = (
             self.env["account.move"]
             .with_company(self.company)
@@ -46,6 +50,7 @@ class TestAutoJournalByCompany(TransactionCase):
         self._assert_journal_for(move, "sale")
 
     def test_auto_journal_purchase_invoice(self):
+        """Una factura de proveedor usa un diario de compra de su compañía."""
         move = (
             self.env["account.move"]
             .with_company(self.company)
@@ -54,6 +59,7 @@ class TestAutoJournalByCompany(TransactionCase):
         self._assert_journal_for(move, "purchase")
 
     def test_onchange_auto_assign_journal(self):
+        """Simula el onchange al cambiar compañía/tipo y comprueba que asigna el diario de venta."""
         move = (
             self.env["account.move"]
             .with_company(self.company)
@@ -65,6 +71,7 @@ class TestAutoJournalByCompany(TransactionCase):
     def test_create_respects_existing_journal(self):
         # Two journals of the same type are valid. A 'general' journal would
         # make this test depend on Odoo's invoice-journal validation.
+        """Un diario de venta válido ya asignado no se cambia por el onchange."""
         other_journal = self.env["account.journal"].create(
             {
                 "name": "Alternative sales journal",
@@ -88,6 +95,7 @@ class TestAutoJournalByCompany(TransactionCase):
         self.assertEqual(move.journal_id, other_journal)
 
     def test_explicit_company_with_another_active_company(self):
+        """Con la compañía de prueba distinta de la activa, el diario se asigna a la compañía del documento."""
         self.assertNotEqual(self.env.company, self.company)
         move = self.env["account.move"].create(
             {
@@ -98,6 +106,7 @@ class TestAutoJournalByCompany(TransactionCase):
         self._assert_journal_for(move, "sale")
 
     def test_native_refund_journals(self):
+        """Las notas de crédito (cliente y proveedor) usan diarios de venta o compra."""
         for move_type, journal_type in [
             ("out_refund", "sale"),
             ("in_refund", "purchase"),
@@ -115,6 +124,7 @@ class TestAutoJournalByCompany(TransactionCase):
             self._assert_journal_for(move, journal_type)
 
     def test_native_company_change_on_draft_invoice(self):
+        """Cambiar la compañía de un borrador en el formulario cambia también su diario."""
         other_company = self.env["res.company"].create(
             {"name": "Company switch target"}
         )
@@ -145,6 +155,7 @@ class TestAutoJournalByCompany(TransactionCase):
         self.assertEqual(move.journal_id, other_journal)
 
     def test_no_journal_keeps_warning_only_helper_behavior(self):
+        """Sin diario disponible, solo se registra un aviso y el diario queda vacío."""
         company = self.env["res.company"].create({"name": "No journal company"})
         move = self.env["account.move"].new(
             {
@@ -160,6 +171,7 @@ class TestAutoJournalByCompany(TransactionCase):
         self.assertFalse(move.journal_id)
 
     def test_native_journal_for_invoices_from_sale_and_purchase(self):
+        """Las facturas creadas desde pedidos de venta y compra usan el diario correcto (se omite si falta sale o purchase)."""
         if not self.env.registry.get("sale.order") or not self.env.registry.get(
             "purchase.order"
         ):

@@ -1,3 +1,5 @@
+# Configuración de pylint que se ejecuta obligatoriamente en CI (workflow quality.yml).
+# Comparte las reglas base de .pylintrc; solo las reglas que fallan el build se activan aquí.
 [MASTER]
 load-plugins=pylint_odoo
 score=n

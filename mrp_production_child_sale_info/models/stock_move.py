@@ -1,28 +1,38 @@
+"""Extensión de stock.move: propaga la línea de venta de la OF padre a sus componentes y gestiona piezas de altura a medida."""
 from odoo import _, Command, models
 from odoo.exceptions import UserError
 
 
 class StockMove(models.Model):
+    """Extensión de stock.move (ver el docstring del módulo)."""
     _inherit = "stock.move"
 
     def _prepare_procurement_values(self):
+        """Añade a los valores de abastecimiento la línea de venta de la OF padre, si la hay."""
+        # Valores de abastecimiento nativos que después se completan.
         values = super()._prepare_procurement_values()
         self.ensure_one()
 
+        # OF padre a la que pertenece este componente (si lo es).
         parent_mo = self.raw_material_production_id
         if parent_mo and parent_mo.sale_line_id:
+            # Propaga la línea de venta de la OF padre al abastecimiento.
             values["sale_line_id"] = parent_mo.sale_line_id.id
+            # Clave propia que usan reglas y compras para mantener la trazabilidad.
             values["mrp_component_sale_line_id"] = parent_mo.sale_line_id.id
 
         return values
 
 
     def _adjust_procure_method(self, picking_type_code=False):
+        """Para componentes de altura a medida, fuerza fabricación bajo pedido ligada a su propia línea de venta; lanza UserError si falta algún requisito (línea de venta, ruta, regla o LdM)."""
         result = super()._adjust_procure_method(
             picking_type_code=picking_type_code
         )
+        # Revisa cada movimiento; los que no cumplen las condiciones se saltan con 'continue'.
         for move in self:
             if (
+                # Descarta: movimientos sin OF padre, hechos o cancelados, ya reservados (picked) o con cantidad nula.
                 not move.raw_material_production_id
                 or move.state in ("done", "cancel")
                 or move.picked
@@ -32,12 +42,14 @@ class StockMove(models.Model):
             move = move.with_company(move.company_id)
             rules = move.env["stock.rule"]
             product = move.product_id
+            # Solo interesan productos con atributo de altura a medida.
             if not rules._is_special_height_product(product):
                 continue
 
             bom = move.env["mrp.bom"]._bom_find(
                 product, company_id=move.company_id.id, bom_type="normal"
             )[product]
+            # Solo interesa la LdM con la fórmula de corte vertical (subproduct_cut).
             if not rules._is_special_height_cut_bom(product, bom):
                 continue
 
@@ -47,7 +59,9 @@ class StockMove(models.Model):
                     % product.display_name
                 )
 
+            # Almacén de referencia para encontrar la ruta de fabricación.
             warehouse = move.warehouse_id or move.picking_type_id.warehouse_id
+            # Ruta de fabricación del almacén.
             route = warehouse.manufacture_pull_id.route_id
             if (
                 not route
@@ -64,6 +78,7 @@ class StockMove(models.Model):
                 "warehouse_id": warehouse,
                 "company_id": move.company_id,
             }
+            # Regla de abastecimiento aplicable a este producto y ubicación.
             rule = rules._get_rule(product, move.location_id, values)
             if (
                 not rule
@@ -75,6 +90,7 @@ class StockMove(models.Model):
                     _("No direct manufacturing rule for %s at %s")
                     % (product.display_name, move.location_id.display_name)
                 )
+            # LdM que usará la regla para fabricar la pieza.
             supply_bom = rule._get_matching_bom(
                 product, move.company_id, values
             )
@@ -87,12 +103,15 @@ class StockMove(models.Model):
             # Always manufacture custom-height pieces for their own sales
             # line; an existing piece of the same variant may have a
             # different physical height.
+            # Fuerza fabricación bajo pedido para que la pieza salga de su propia línea de venta.
             vals = {
                 "procure_method": "make_to_order",
                 "route_ids": [Command.set(route.ids)],
             }
             # A hybrid rule would subtract available stock from procurement.
+            # Si la regla era híbrida, la quitamos para que no descuente stock disponible.
             if move.rule_id.procure_method == "mts_else_mto":
                 vals["rule_id"] = False
             move.write(vals)
+        # Devuelve el resultado nativo, con los movimientos ya modificados.
         return result

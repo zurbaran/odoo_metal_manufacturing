@@ -1,16 +1,20 @@
+"""Extensión de ir.actions.report: asigna el formato de papel compacto a los informes de venta, compra, factura y albarán."""
 from odoo import api, models
 
 
 class IrActionsReport(models.Model):
+    """Extiende ir.actions.report para aplicar el formato de papel compacto a los informes con dirección."""
     _inherit = "ir.actions.report"
 
     @api.model
     def _ute_apply_compact_external_paperformat(self):
         """Apply the compact paper format to installed address-bearing reports."""
+        # Formato de papel creado en views/report_paperformat.xml.
         paperformat = self.env.ref(
             "ui_template_enhancements.paperformat_ute_external_compact"
         )
 
+        # Informes a los que se aplica. Algunos pertenecen a módulos que pueden no estar instalados.
         report_xmlids = (
             "account.account_invoices",
             "account.account_invoices_without_payment",
@@ -26,8 +30,11 @@ class IrActionsReport(models.Model):
         )
 
         for xmlid in report_xmlids:
+            # Busca cada informe sin fallar si el módulo no está instalado.
             action = self.env.ref(xmlid, raise_if_not_found=False)
+            # Solo se modifica si el registro existe y es un informe.
             if action and action._name == "ir.actions.report":
+                # Asigna el formato compacto (con sudo, porque el usuario puede no tener permisos sobre informes).
                 action.sudo().write({"paperformat_id": paperformat.id})
 
         return True

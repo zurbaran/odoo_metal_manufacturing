@@ -1,3 +1,6 @@
+# Configuración de pylint para el repositorio (estilo y reglas de Odoo con el plugin pylint_odoo).
+# Valida manifiestos (autores, licencia, versiones de Odoo 19) y el README según la plantilla OCA.
+# Ver también .pylintrc-mandatory, la versión más estricta que usa el workflow quality.yml.
 [MASTER]
 load-plugins=pylint_odoo
 score=n

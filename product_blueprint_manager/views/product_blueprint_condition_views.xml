@@ -1,3 +1,10 @@
+<!--
+    Archivo: views/product_blueprint_condition_views.xml
+    Qué hace: define el formulario, la lista y la acción de las condiciones de
+    plano (product.blueprint.condition).
+    NOTA: la acción usa view_mode "tree,form" mientras el resto de acciones usa
+    "list,form". En Odoo 19 conviene verificar que "tree" se resuelve bien.
+-->
 <odoo>
     <!--
         Vistas para el modelo `product.blueprint.condition`.

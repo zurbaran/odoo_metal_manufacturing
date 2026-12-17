@@ -1,3 +1,4 @@
+"""Extensión de product.template.attribute.value: fórmula de precio por valor de atributo y su evaluación segura."""
 import logging
 
 from odoo import _, fields, models
@@ -9,6 +10,7 @@ _logger = logging.getLogger(__name__)
 
 
 class ProductTemplateAttributeValue(models.Model):
+    """Extiende product.template.attribute.value con una fórmula de precio (price_formula) y su evaluación."""
     _inherit = "product.template.attribute.value"
 
     price_formula = fields.Char(
@@ -25,6 +27,7 @@ class ProductTemplateAttributeValue(models.Model):
         return evaluate_math_expression(expression, variables)
 
     def calculate_price_increment(self, custom_value, price_so_far):
+        """Calcula el incremento de precio de este valor de atributo. Sin fórmula devuelve price_extra; con fórmula, evalúa con custom_value y price_so_far; los incrementos negativos se fijan en 0."""
         _logger.debug("Starting calculate_price_increment for attribute %s", self.name)
 
         if not self.price_formula:

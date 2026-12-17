@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+Vista heredada de web.brand_promotion_message (pie de los correos y páginas de Odoo).
+Elimina el bloque 'Powered by Odoo' sustituyendo el nodo que sigue a t-set final_message.
+-->
 <odoo>
     <template
         id="rm_poweredby__web_brand_promotion_message"

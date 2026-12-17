@@ -1,3 +1,5 @@
+// Configuración de ESLint para el JavaScript del repositorio (modo script, ES2024, globales de Odoo).
+// Reglas de estilo y de calidad (complejidad, igualdad estricta, variables no usadas, JSDoc).
 var globals = require('globals');
 jsdoc = require("eslint-plugin-jsdoc");
 

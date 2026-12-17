@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+Vista heredada de sale.report_saleorder_document (presupuesto/pedido de venta).
+Enriquece las direcciones (contacto con teléfono), añade el NIF/CIF de la dirección de facturación
+cuando no es igual a la de envío, oculta las columnas de impuestos de línea y las de unidad secundaria.
+Prioridad 1001: se aplica después de otras personalizaciones.
+-->
 <odoo>
     <template
         id="ui_template_enhancements_sale_report_mod"

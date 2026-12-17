@@ -1,3 +1,4 @@
+# Workflow de calidad: errores de sintaxis y Pyflakes con ruff, checks OCA de módulo, pylint-odoo obligatorio y diagnósticos de estilo (sin fallar el build).
 name: Odoo 19 quality
 
 on:

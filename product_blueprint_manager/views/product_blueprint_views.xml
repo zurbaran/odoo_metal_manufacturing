@@ -1,3 +1,8 @@
+<!--
+    Archivo: views/product_blueprint_views.xml
+    Qué hace: define la vista de lista de planos (product.blueprint) y la hace
+    la vista principal de la acción "Blueprints" del menú.
+-->
 <odoo>
     <!--
         Vista tipo "list" principal para el modelo product.blueprint.

@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Archivo: security/product_blueprint_security.xml
+    Qué hace: define la categoría de aplicaciones, el privilegio y los dos
+    grupos de planos (usuario = solo lectura, administrador = todo) y las
+    reglas de registro que limitan los planos a la compañía de su producto.
+    Se carga antes que las vistas, porque las vistas y menús usan estos grupos.
+-->
 <odoo>
+    <!-- Categoría en la lista de Aplicaciones/Permisos donde aparece el privilegio. -->
     <record id="module_category_product_blueprint" model="ir.module.category">
         <field name="name">Product Blueprints</field>
         <field name="description">
@@ -8,18 +16,21 @@
         <field name="sequence">35</field>
     </record>
 
+    <!-- Privilegio: agrupa los dos grupos de planos en la ficha de usuario. -->
     <record id="privilege_product_blueprint" model="res.groups.privilege">
         <field name="name">Product Blueprints</field>
         <field name="category_id" ref="module_category_product_blueprint"/>
         <field name="sequence">35</field>
     </record>
 
+    <!-- Grupo "User": puede consultar planos. Incluye a todos los usuarios internos (base.group_user). -->
     <record id="group_product_blueprint_user" model="res.groups">
         <field name="name">User</field>
         <field name="privilege_id" ref="privilege_product_blueprint"/>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
 
+    <!-- Grupo "Administrator": puede crear, modificar y borrar. Implica al grupo User. Los usuarios root y admin lo tienen por defecto. -->
     <record id="group_product_blueprint_manager" model="res.groups">
         <field name="name">Administrator</field>
         <field name="privilege_id" ref="privilege_product_blueprint"/>
@@ -32,6 +43,7 @@
             eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"
         />
     </record>
+    <!-- Reglas de registro (multiempresa): cada registro solo es visible si su producto pertenece a una compañía accesible (o no tiene compañía). -->
     <record id="rule_blueprint_company" model="ir.rule">
         <field name="name">Blueprint by product company</field>
         <field name="model_id" ref="model_product_blueprint"/>

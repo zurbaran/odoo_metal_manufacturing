@@ -1,3 +1,5 @@
+"""Pruebas de filtrado de planos por atributo y tipo (fabricación/compra)."""
+
 import base64
 
 from odoo.tests.common import TransactionCase, tagged
@@ -5,7 +7,9 @@ from odoo.tests.common import TransactionCase, tagged
 
 @tagged("-at_install", "post_install")
 class TestBlueprintFilters(TransactionCase):
+    """Prueba de filtrado de planos por atributo en un producto con variantes."""
     def test_blueprint_filtered_by_attribute(self):
+        """Un plano con condición de atributo aparece en la línea del producto que cumple la condición."""
         attr = self.env["product.attribute"].create({"name": "Vidrio"})
         val = self.env["product.attribute.value"].create(
             {"name": "Transparente", "attribute_id": attr.id}

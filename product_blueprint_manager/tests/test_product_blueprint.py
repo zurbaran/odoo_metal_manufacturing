@@ -1,11 +1,15 @@
+"""Pruebas básicas del modelo product.blueprint."""
+
 import base64
 
 from odoo.tests.common import TransactionCase
 
 
 class TestProductBlueprint(TransactionCase):
+    """Pruebas básicas del modelo de plano: extracción de fórmulas y aplicación por atributo."""
     @classmethod
     def setUpClass(cls):
+        """Crea un producto y un cliente de prueba para todos los tests de la clase."""
         super().setUpClass()
         cls.product = cls.env["product.template"].create(
             {"name": "Test product", "type": "consu"}
@@ -13,6 +17,7 @@ class TestProductBlueprint(TransactionCase):
         cls.partner = cls.env["res.partner"].create({"name": "Partner"})
 
     def test_extract_svg_formulas_creates_names(self):
+        """Extraer las fórmulas del SVG crea la etiqueta con su id y su estilo."""
         svg = (
             "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'>"
             "<text id='f1' class='odoo-formula' style='fill:#ff0000;font-size:14px'>"
@@ -36,6 +41,7 @@ class TestProductBlueprint(TransactionCase):
         self.assertEqual(formula_name.font_size, "14px")
 
     def test_blueprint_applies_only_with_matching_attribute_value(self):
+        """El plano solo se genera para la variante cuyo atributo cumple la condición."""
         attribute = self.env["product.attribute"].create({"name": "Size"})
         value_s = self.env["product.attribute.value"].create(
             {"name": "S", "attribute_id": attribute.id}

@@ -1,10 +1,13 @@
+"""Tests del módulo mrp_production_child_sale_info: propagación de la venta a OF hijas, referencias y compras."""
 from odoo import Command
 from odoo.tests.common import TransactionCase, tagged
 
 
 @tagged("post_install", "-at_install")
 class TestSalePropagation(TransactionCase):
+    """Pruebas de propagación de la línea de venta a OF hijas, referencias y compras de componentes."""
     def test_child_procurement_and_reference(self):
+        """Una OF con línea de venta propaga la venta a su referencia y a la OF hija creada por sale_mrp."""
         partner = self.env["res.partner"].create({"name": "MRP customer"})
         product = self.env["product.product"].create(
             {"name": "Assembly", "type": "consu"}
@@ -55,6 +58,7 @@ class TestSalePropagation(TransactionCase):
         self.assertIn(order, child.reference_ids.sale_ids)
 
     def test_production_without_sale(self):
+        """Una OF sin línea de venta no debe tener órdenes de venta en sus referencias."""
         product = self.env["product.product"].create({"name": "Stock assembly"})
         production = self.env["mrp.production"].create(
             {
@@ -65,6 +69,7 @@ class TestSalePropagation(TransactionCase):
         self.assertFalse(production.reference_ids.sale_ids)
 
     def test_real_sale_creates_child_mo_and_component_purchase(self):
+        """Flujo completo MTO: confirma pedidos reales y comprueba OF padre/hija, compras de componentes separadas por venta y ausencia de entregas falsas."""
         warehouse = self.env["stock.warehouse"].search(
             [("company_id", "=", self.env.company.id)], limit=1
         )
@@ -75,6 +80,7 @@ class TestSalePropagation(TransactionCase):
         vendor = self.env["res.partner"].create({"name": "Component vendor"})
 
         def product(name, routes):
+            """Crea un producto de prueba con las rutas indicadas."""
             return self.env["product.product"].create(
                 {
                     "name": name,
@@ -191,6 +197,7 @@ class TestSalePropagation(TransactionCase):
 
 
     def test_explicit_references_preserve_existing_sales(self):
+        """Las referencias añadidas a mano a una OF no pierden las ventas que ya tenían."""
         partner = self.env["res.partner"].create({"name": "Reference customer"})
         product = self.env["product.product"].create(
             {"name": "Reference assembly", "is_storable": True}
@@ -230,6 +237,7 @@ class TestSalePropagation(TransactionCase):
     def test_mts_else_mto_multicompany(self):
         # Each company gets its own products, routes and orders. A fresh
         # product for each stock scenario avoids reservations from other cases.
+        """Caso híbrido MTS/MTO en dos compañías, con stock disponible de 0, 1 y 2 unidades."""
         first_company = self.env.company
         second_company = self.env["res.company"].sudo().create(
             {"name": "MRP traceability second company"}
@@ -258,6 +266,7 @@ class TestSalePropagation(TransactionCase):
             for available, expected in ((0, 2), (1, 1), (2, 0)):
                 with self.subTest(company=company.id, available=available):
                     def make_product(name, routes):
+                        """Crea un producto de prueba en la compañía del escenario con las rutas indicadas."""
                         return e["product.product"].create(
                             {
                                 "name": name,
@@ -342,6 +351,7 @@ class TestSalePropagation(TransactionCase):
                     orders |= self.env["sale.order"].browse(order.id)
 
     def test_cut_height_is_explicit(self):
+        """El atributo de altura solo cuenta como corte a medida cuando se marca mrp_cut_height."""
         attr = self.env["product.attribute"].create({"name": "Altura"})
         value = self.env["product.attribute.value"].create(
             {"attribute_id": attr.id, "name": "Custom", "is_custom": True}

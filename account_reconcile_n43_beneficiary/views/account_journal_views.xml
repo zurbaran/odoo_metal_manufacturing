@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!--
+Vista heredada del diario bancario: añade el grupo 'N43 Beneficiary' en la pestaña avanzada.
+Los campos aparecen solo en diarios bancarios y se ocultan si la opción no está activa.
+-->
 <odoo>
     <record id="account_journal_form" model="ir.ui.view">
         <field name="name">account.journal.form.n43.beneficiary</field>

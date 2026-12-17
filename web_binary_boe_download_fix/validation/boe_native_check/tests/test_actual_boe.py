@@ -1,3 +1,4 @@
+"""Prueba end-to-end de la exportación BOE del modelo 130 con la descarga nativa de Odoo (sin el módulo de parche instalado)."""
 import base64
 import json
 
@@ -8,7 +9,10 @@ from odoo.tools import file_open
 
 @tagged("post_install", "-at_install")
 class TestActualBoeExport(HttpCase):
+    """Prueba end-to-end, sin parche, de la exportación real del modelo 130 y su descarga desde el navegador."""
     def test_actual_mod130_export_and_download_without_patch(self):
+        """Genera el modelo 130, comprueba que el fichero empieza por <T130, abre el asistente y comprueba que la descarga nativa devuelve los mismos bytes."""
+        # Comprueba que el módulo de parche no está instalado: la prueba debe pasar sin él.
         self.assertFalse(
             self.env["ir.module.module"].search_count(
                 [
@@ -36,7 +40,9 @@ class TestActualBoeExport(HttpCase):
             }
         )
         wizard = self.env["l10n.es.aeat.report.export_to_boe"].create({})
+        # Bytes del fichero BOE generados por el módulo nativo.
         expected = wizard._export_config(report, report.export_config_id)
+        # El fichero debe empezar por la etiqueta <T130 (formato AEAT).
         self.assertTrue(expected.startswith(b"<T130"))
         self.assertGreater(len(expected), 100)
         fixture = {
@@ -58,6 +64,7 @@ class TestActualBoeExport(HttpCase):
             "filename": f"130_report_{fields.Date.today()}.txt",
             "expected": base64.b64encode(expected).decode(),
         }
+        # Desactiva el tour del usuario admin para que no tape el formulario.
         self.env.ref("base.user_admin").tour_enabled = False
         with file_open(
             "boe_native_check/tests/browser_actual_boe.js", "r"
