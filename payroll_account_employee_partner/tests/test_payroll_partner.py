@@ -368,3 +368,10 @@ class TestPayrollPartner(TransactionCase):
         self.assertEqual(slip.move_id.company_id, company)
         self.assertEqual(slip.move_id.line_ids.account_id, debit | credit)
         self.assertEqual(slip.move_id.state, "posted")
+
+    def test_company_policy_rejects_bad_configuration(self):
+        slip = self._slip(self._alternance())
+        key = f"payroll_account_employee_partner.{slip.company_id.id}.structure.{slip.struct_id.code}"
+        self.env["ir.config_parameter"].sudo().set_param(key, '{"year": 2026}')
+        with self.assertRaisesRegex(UserError, "configuration"):
+            slip.action_payslip_done()

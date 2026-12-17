@@ -78,3 +78,21 @@ Licencia
 --------
 
 AGPL-3.0-or-later
+
+Configuración por compañía
+--------------------------
+
+Parámetros del sistema con prefijo
+``payroll_account_employee_partner.<id_compañía>.`` y uno de estos sufijos:
+
+* ``accounts`` admite códigos exactos de organismos y prefijos de empleado y
+  salario. Ejemplo
+  ``{"authorities":["475100","476000"],"employee":["465"],"salary":["640"]}``.
+* ``structure.<código_estructura>`` activa la validación mensual de alternancia
+  para esa estructura. El JSON completo debe incluir el ejercicio ``year``,
+  los códigos ``gross``, ``net`` y la lista ``required`` de reglas adicionales.
+  Copiar los valores de ``models/policy.py`` y adaptar tras revisión laboral.
+  La estructura ES_FORM_ALT_2026 conserva sus validaciones por defecto.
+
+El índice único cubre nuevas confirmaciones de alternancia. Las nóminas
+históricas siguen sujetas al control previo de solapamiento.
