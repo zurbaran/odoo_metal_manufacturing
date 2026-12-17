@@ -548,14 +548,23 @@ class SaleOrderLine(models.Model):
                     )
 
             # Generar SVG evaluado + PNG para este blueprint
-            previous = self.env["ir.attachment"].search([
-                ("res_model", "=", "sale.order.line"),
-                ("res_id", "=", self.id),
-                ("name", "in", [
-                    f"blueprint_{type_blueprint}_{blueprint.id}_line_{self.id}_evaluated.svg",
-                    f"blueprint_{blueprint.id}_line_{self.id}_evaluated.svg",
-                ]),
-            ])
+            # A plan can change type. Only replace this plan's generated
+            # files, including names used before the type was added.
+            suffix = f"{blueprint.id}_line_{self.id}_evaluated.svg"
+            previous = self.env["ir.attachment"].search(
+                [
+                    ("res_model", "=", self._name),
+                    ("res_id", "=", self.id),
+                    ("mimetype", "=", "image/svg+xml"),
+                    ("type", "=", "binary"),
+                    ("res_field", "=", False),
+                    ("name", "in", [
+                        f"blueprint_{suffix}",
+                        f"blueprint_manufacturing_{suffix}",
+                        f"blueprint_purchase_{suffix}",
+                    ]),
+                ]
+            )
             result = self._generate_evaluated_blueprint_svg(blueprint, evaluated_values)
             previous.unlink()
             evaluated_svgs.append(

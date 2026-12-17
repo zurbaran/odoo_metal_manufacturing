@@ -5,6 +5,7 @@ import math
 import re
 
 import tinycss2
+from tinycss2.color3 import parse_color
 from lxml import etree
 
 from odoo import _
@@ -52,6 +53,18 @@ _CSS_VALUES = {
 }
 
 
+def _is_static_color(decl):
+    if decl.lower_name not in {"fill", "stroke"}:
+        return False
+    tokens = [t for t in decl.value if t.type != "whitespace"]
+    return (
+        len(tokens) == 1
+        and tokens[0].type == "function"
+        and tokens[0].lower_name in {"rgb", "rgba"}
+        and parse_color(tokens[0]) is not None
+    )
+
+
 def _validate_stylesheet(node, font_ids):
     """Allow static class rules and references to embedded SVG fonts only."""
     if len(node) or node.get("type", "text/css").lower() != "text/css":
@@ -65,7 +78,7 @@ def _validate_stylesheet(node, font_ids):
             if rule.content is None or tinycss2.serialize(rule.prelude).strip():
                 raise ValidationError(_("Invalid SVG font declaration."))
         elif rule.type != "qualified-rule" or not re.fullmatch(
-            r"\.[\w-]+", tinycss2.serialize(rule.prelude).strip()
+            r"\.[\w-]+(?:\s*,\s*\.[\w-]+)*", tinycss2.serialize(rule.prelude).strip()
         ):
             raise ValidationError(_("Unsupported SVG stylesheet rule."))
         declarations = tinycss2.parse_declaration_list(
@@ -83,6 +96,8 @@ def _validate_stylesheet(node, font_ids):
                 )
                 if not match or match[2] not in font_ids:
                     raise ValidationError(_("SVG fonts must be embedded."))
+                continue
+            if _is_static_color(decl):
                 continue
             if decl.lower_name not in _PAINT or any(
                 token.type not in _CSS_VALUES

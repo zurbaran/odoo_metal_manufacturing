@@ -172,3 +172,59 @@ class TestBlueprintGeneration(TransactionCase):
             )
             with self.subTest(css=css), self.assertRaises(ValidationError):
                 parse_drawing(base64.b64encode(svg))
+
+    def test_grouped_class_colors(self):
+        svg = b"""<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+          <style>.a, .b {fill:rgb(120,20,20); stroke:rgba(0,0,0,0.5)}</style>
+          <rect class="b" width="20" height="20"/>
+        </svg>"""
+        root, _size = parse_drawing(base64.b64encode(svg))
+        self.assertIn("rgb(120,20,20)", root[0].text)
+        for invalid in (
+            svg.replace(b".a, .b", b".a, *"),
+            svg.replace(b".a, .b", b".a, .b > .c"),
+            svg.replace(b"rgb(120,20,20)", b"rgb(10,url(external),10)"),
+            svg.replace(b"rgb(120,20,20)", b"rgb(10,20)"),
+        ):
+            with self.assertRaises(ValidationError):
+                parse_drawing(base64.b64encode(invalid))
+
+    def test_switch_type_only_replaces_same_plan_and_line(self):
+        product = self.env["product.product"].create({"name": "Panel"})
+        order = self.env["sale.order"].create(
+            {"partner_id": self.env.company.partner_id.id}
+        )
+        line, other = self.env["sale.order.line"].create(
+            [{"order_id": order.id, "product_id": product.id} for _ in range(2)]
+        )
+        plan, sibling = self.env["product.blueprint"].create(
+            [
+                {
+                    "product_id": product.product_tmpl_id.id,
+                    "name": name,
+                    "file": base64.b64encode(
+                        b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'
+                    ),
+                }
+                for name in ("Front", "Side")
+            ]
+        )
+        attachments = self.env["ir.attachment"]
+
+        def generated(record, kind):
+            return {
+                item["blueprint_name"]: attachments.browse(item["attachment_id"])
+                for item in record._get_evaluated_blueprint(kind)
+            }
+
+        previous = generated(line, "manufacturing")
+        untouched = generated(other, "manufacturing")
+        plan.type_blueprint = "purchase"
+        purchase = generated(line, "purchase")
+        self.assertFalse(previous[plan.name].exists())
+        self.assertTrue(previous[sibling.name].exists())
+        self.assertTrue(untouched[plan.name].exists())
+        self.assertTrue(purchase[plan.name].exists())
+        plan.type_blueprint = "manufacturing"
+        generated(line, "manufacturing")
+        self.assertFalse(purchase[plan.name].exists())

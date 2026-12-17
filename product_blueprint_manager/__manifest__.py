@@ -1,6 +1,6 @@
 {
     "name": "Product Blueprint Manager",
-    "version": "19.0.12.3.4",
+    "version": "19.0.12.3.5",
     "category": "Manufacturing",
     "summary": (
         "Gestione planos de productos y genere documentos de forma dinámica. "
