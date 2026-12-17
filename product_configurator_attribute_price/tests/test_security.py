@@ -8,11 +8,7 @@ class TestConfiguratorSecurity(TransactionCase):
             "product_configurator_attribute_price.access_product_template_attribute_value",
             "product_configurator_attribute_price.access_sale_order_line",
         ):
-            access = self.env.ref(xmlid)
-            self.assertFalse(access.perm_read)
-            self.assertFalse(access.perm_write)
-            self.assertFalse(access.perm_create)
-            self.assertFalse(access.perm_unlink)
+            self.assertFalse(self.env.ref(xmlid, raise_if_not_found=False))
 
     def test_safe_formula_evaluation(self):
         model = self.env["product.template.attribute.value"]
