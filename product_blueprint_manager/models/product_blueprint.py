@@ -13,8 +13,10 @@ import logging
 
 from lxml import etree
 
-from odoo import _, api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo import api, fields, models
+from odoo.exceptions import UserError
+
+from ..utils.svg import parse_drawing
 
 _logger = logging.getLogger(__name__)
 
@@ -25,7 +27,7 @@ class ProductBlueprint(models.Model):
 
     # Nombre legible del plano (por ejemplo “Plano Vista Frontal”).
     # Debe ser único por producto
-    # (se valida más abajo en _check_unique_name_for_product).
+
     name = fields.Char("Nombre del Plano", required=True)
 
     # Archivo SVG bruto del plano.
@@ -152,48 +154,7 @@ class ProductBlueprint(models.Model):
             )
 
     def _sanitize_svg_content(self, file_b64, blueprint_name=None):
-        """Recibe un SVG en base64 y devuelve una versión higienizada.
-
-        Flujo:
-        - Decodifica el contenido base64.
-        - Aplica _sanitize_svg_root al nodo <svg>.
-        - Re-serializa el SVG y lo vuelve a codificar en base64.
-
-        Si algo falla, devuelve el contenido original sin modificar.
-        """
-        # Si no hay archivo, no hay nada que limpiar.
-        if not file_b64:
-            return file_b64
-
-        try:
-            # Decodificar base64 → bytes XML
-            raw = base64.b64decode(file_b64)
-        except Exception:
-            # Si no se puede decodificar, registramos el error y devolvemos
-            # el contenido original tal cual para no romper el flujo.
-            _logger.exception(
-                "[Blueprint] No se pudo decodificar el archivo SVG de '%s' "
-                "para higienizarlo.",
-                blueprint_name or "desconocido",
-            )
-            return file_b64
-
-        try:
-            # Parser de XML con eliminación de textos en blanco redundantes
-            # para evitar nodos de texto “ruido” que dificulten el análisis.
-            parser = etree.XMLParser(remove_blank_text=True)
-            root = etree.fromstring(raw, parser=parser)
-        except Exception:
-            # Si el SVG no es parseable, registramos el error y seguimos
-            # con el contenido original.
-            _logger.exception(
-                "[Blueprint] No se pudo parsear el SVG de '%s' para "
-                "higienizarlo. Se almacena sin cambios.",
-                blueprint_name or "desconocido",
-            )
-            return file_b64
-
-        # Limpieza ligera del nodo raíz (estilos globales, etc.).
+        root, _size = parse_drawing(file_b64)
         self._sanitize_svg_root(root, blueprint_name=blueprint_name)
 
         # Serializamos de nuevo el SVG higienizado.
@@ -234,13 +195,7 @@ class ProductBlueprint(models.Model):
                 continue
 
             try:
-                # Decodificar SVG guardado en base64.
-                content = base64.b64decode(blueprint.file)
-                # Cargar árbol XML del SVG (sin espacios en blanco molestos).
-                tree = etree.fromstring(
-                    content, parser=etree.XMLParser(remove_blank_text=True)
-                )
-
+                tree, _size = parse_drawing(blueprint.with_context(bin_size=False).file)
                 # Aplicamos la misma higiene de nodo raíz que usamos al guardar.
                 # Esto hace que la detección de fórmulas vea el mismo SVG
                 # “sano” que luego usará la evaluación.
@@ -248,7 +203,7 @@ class ProductBlueprint(models.Model):
 
                 # Localizar todos los nodos que tengan exactamente class="odoo-formula".
                 # Si se necesitan clases múltiples, se podría cambiar a contains().
-                formula_nodes = tree.xpath("//*[@class='odoo-formula']")
+                formula_nodes = tree.xpath("//*[contains(concat(' ', normalize-space(@class), ' '), ' odoo-formula ')]")
                 _logger.debug(
                     "[Blueprint] Se encontraron "
                     f"{len(formula_nodes)} nodos con clase 'odoo-formula'"
@@ -268,7 +223,7 @@ class ProductBlueprint(models.Model):
                     # Sin nombre de fórmula no se puede mapear
                     #  contra atributos → se omite.
                     if not formula_name:
-                        _logger.info(
+                        _logger.debug(
                             "[Blueprint] Nodo omitido - no se pudo "
                             "determinar un nombre de fórmula"
                         )
@@ -307,7 +262,7 @@ class ProductBlueprint(models.Model):
 
                     if not existing:
                         # Crear nueva etiqueta de fórmula reutilizable en el plano.
-                        _logger.info(
+                        _logger.debug(
                             "[Blueprint] Creando nueva fórmula: '"
                             f"{formula_name}' "
                             f"con ID='{element_id}', "
@@ -456,28 +411,10 @@ class ProductBlueprint(models.Model):
     # Restricciones y hooks de create/write
     # -------------------------------------------------------------------------
 
-    @api.constrains("name", "product_id")
-    def _check_unique_name_for_product(self):
-        """Garantiza que para un mismo producto no se repitan nombres de plano."""
-        for rec in self:
-            # Buscar otros planos del mismo producto con el mismo nombre.
-            existing = self.env["product.blueprint"].search(
-                [
-                    ("name", "=", rec.name),
-                    ("product_id", "=", rec.product_id.id),
-                    ("id", "!=", rec.id),
-                ]
-            )
-            if existing:
-                _logger.warning(
-                    "[Blueprint] Ya existe un plano con nombre '"
-                    f"{rec.name}' "
-                    f"para el producto ID {rec.product_id.id}"
-                )
-                # Lanzar error de validación para bloquear el guardado.
-                raise ValidationError(
-                    _("El nombre del plano debe ser único para cada producto.")
-                )
+    _unique_product_name = models.Constraint(
+        "UNIQUE (product_id, name)",
+        "El nombre del plano debe ser único para cada producto.",
+    )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -504,7 +441,7 @@ class ProductBlueprint(models.Model):
         blueprints = super().create(vals_list)
         # Y, una vez creados, intentar extraer las fórmulas automáticamente.
         for blueprint in blueprints:
-            _logger.info(f"[Blueprint] Creado blueprint '{blueprint.name}'")
+            _logger.debug(f"[Blueprint] Creado blueprint '{blueprint.name}'")
             _logger.debug(
                 "[Blueprint] Intentando extraer fórmulas "
                 "inmediatamente después de la creación..."
@@ -513,26 +450,9 @@ class ProductBlueprint(models.Model):
         return blueprints
 
     def write(self, vals):
-        """
-        Actualiza blueprints higienizando el SVG si se ha modificado.
-
-        Si en vals viene una nueva versión de 'file', se aplica la misma
-        higiene que en create() antes de guardar.
-        A continuación se recalculan las fórmulas del plano.
-        """
-        # Si se cambia el archivo SVG, lo higienizamos antes de guardar.
         if vals.get("file"):
-            vals["file"] = self._sanitize_svg_content(
-                vals["file"],
-                blueprint_name=self.name,
-            )
-
-        _logger.info(f"[Blueprint] Modificación del blueprint '{self.name}'")
-        # Guardar cambios en el registro (o registros).
+            vals = dict(vals, file=self._sanitize_svg_content(vals["file"]))
         result = super().write(vals)
-        _logger.debug(
-            "[Blueprint] Intentando extraer fórmulas después de la " "modificación..."
-        )
-        # Recalcular fórmulas a partir del nuevo contenido del SVG.
-        self._extract_svg_formulas()
+        if vals.get("file"):
+            self._extract_svg_formulas()
         return result

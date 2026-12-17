@@ -9,6 +9,7 @@ from odoo import _, api, fields, models  # pyright: ignore[reportMissingImports]
 from odoo.exceptions import ValidationError  # pyright: ignore[reportMissingImports]
 
 from ..utils import evaluate_math_expression
+from ..utils.svg import parse_drawing
 
 # ---------------------------------------------------------------------------
 # Extensión de `sale.order.line` para la gestión de planos SVG con fórmulas.
@@ -114,41 +115,15 @@ class SaleOrderLine(models.Model):
             raise ValidationError(_("No hay archivo SVG en el blueprint."))
 
         try:
-            # Decodificar el archivo SVG del blueprint
-            svg_data = base64.b64decode(blueprint.file)
-            root = etree.fromstring(svg_data)
-
-            # Limpiar posibles hints de renderizado que causan problemas
-            style_attr = root.get("style")
-            if style_attr:
-                # Opcional: limpiar solo las pistas de render que nos perjudican
-                parts = [
-                    p
-                    for p in style_attr.split(";")
-                    if not p.strip().startswith(("image-rendering", "text-rendering"))
-                ]
-                if parts:
-                    root.set("style", ";".join(parts))
-                else:
-                    root.attrib.pop("style", None)
-
-            # Estilo inyectado para marcar errores de evaluación de fórmulas
-            style_element = etree.Element("style")
-            style_element.text = """
-                .formula-eval-error {
-                    font-style: italic;
-                    text-decoration: underline;
-                }
-            """
-            root.insert(0, style_element)
-
+            root, (width, height) = parse_drawing(blueprint.with_context(bin_size=False).file)
+            blueprint._sanitize_svg_root(root)
             # Namespaces del SVG
             nsmap = {"svg": root.nsmap.get(None, "http://www.w3.org/2000/svg")}
             _logger.debug(f"[Blueprint] Espacios de nombres detectados: {nsmap}")
 
             # Nodos que representan fórmulas (class contiene 'odoo-formula')
             elements = root.xpath(
-                ".//*[@class and contains(@class, 'odoo-formula')]", namespaces=nsmap
+                ".//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' odoo-formula ')]", namespaces=nsmap
             )
             _logger.debug(
                 f"[Blueprint] Se encontraron {len(elements)} elementos con fórmulas."
@@ -374,79 +349,14 @@ class SaleOrderLine(models.Model):
                 formula_name = self._extract_formula_name_from_svg_element(elem)
                 elem_id = elem.get("id", "sin ID")
 
-                if formula_name in evaluated_variables:
-                    evaluated_value = evaluated_variables[formula_name]
-                    try:
-                        rounded_value = str(round(float(evaluated_value)))
-                    except ValueError:
-                        rounded_value = str(evaluated_value)
-
-                    if rounded_value.lower() != "error":
-                        _logger.debug(
-                            f"[Blueprint] Sustituyendo '{formula_name}' → \
-                                '{rounded_value}' en ID={elem_id}"
-                        )
-                        text_element = _build_clean_text_node(
-                            elem, elem_id, rounded_value
-                        )
-                        elem.getparent().replace(elem, text_element)
-                    else:
-                        # Caso en el que la fórmula devuelve 'Error'
-                        _logger.warning(
-                            f"[Blueprint] Valor de fórmula '{formula_name}' \
-                                es 'error'. "
-                            "No se reemplaza. Se marca el nodo."
-                        )
-
-                        existing_class = elem.get("class", "")
-                        elem.set(
-                            "class",
-                            f"{existing_class} formula-eval-error".strip(),
-                        )
-
-                        x = elem.get("x", "0")
-                        y = elem.get("y", "0")
-                        try:
-                            x_float = float(x)
-                            y_float = float(y)
-                        except Exception:
-                            x_float = 0
-                            y_float = 0
-
-                        # Añadimos un "!" rojo cerca como aviso visual
-                        warning_text = etree.Element(
-                            "text",
-                            {
-                                "x": str(x_float + 10),
-                                "y": str(y_float),
-                                "fill": "red",
-                                "font-size": "10px",
-                                "font-weight": "bold",
-                            },
-                        )
-                        warning_text.text = "!"
-                        elem.getparent().append(warning_text)
-                else:
-                    # No hay fórmula configurada para este nodo, pero igualmente
-                    # normalizamos el texto para que no se vea borroso en PNG/PDF.
-                    if formula_name:
-                        display_text = formula_name
-                    else:
-                        # fallback: primer texto encontrado en el nodo
-                        texts = []
-                        if elem.text and elem.text.strip():
-                            texts.append(elem.text.strip())
-                        for child in elem.iterdescendants():
-                            if child.text and child.text.strip():
-                                texts.append(child.text.strip())
-                        display_text = texts[0] if texts else ""
-
-                    _logger.debug(
-                        f"[Blueprint] Nodo ID={elem_id} sin fórmula configurada "
-                        f"('{formula_name}'), normalizando estilo."
+                value = evaluated_variables.get(formula_name)
+                if value is None or value == "Error":
+                    raise ValidationError(
+                        _("Missing or invalid dimension %(name)s in %(plan)s",
+                          name=formula_name or elem_id, plan=blueprint.name)
                     )
-                    text_element = _build_clean_text_node(elem, elem_id, display_text)
-                    elem.getparent().replace(elem, text_element)
+                text_element = _build_clean_text_node(elem, elem_id, str(round(float(value))))
+                elem.getparent().replace(elem, text_element)
 
             # Serializamos el SVG resultante (ya evaluado y normalizado)
             new_svg_data = etree.tostring(
@@ -456,7 +366,7 @@ class SaleOrderLine(models.Model):
             # Guardar adjunto SVG evaluado
             attachment = self.env["ir.attachment"].create(
                 {
-                    "name": f"blueprint_{blueprint.id}_line_{self.id}_evaluated.svg",
+                    "name": f"blueprint_{blueprint.type_blueprint}_{blueprint.id}_line_{self.id}_evaluated.svg",
                     "type": "binary",
                     "datas": base64.b64encode(new_svg_data.encode("utf-8")),
                     "res_model": "sale.order.line",
@@ -469,6 +379,8 @@ class SaleOrderLine(models.Model):
             png_output = cairosvg.svg2png(
                 bytestring=new_svg_data.encode("utf-8"),
                 dpi=300,
+                output_width=width,
+                output_height=height,
             )
             png_base64 = base64.b64encode(png_output).decode("utf-8")
 
@@ -484,6 +396,8 @@ class SaleOrderLine(models.Model):
                 "png_base64": png_base64,
             }
 
+        except ValidationError:
+            raise
         except Exception as e:
             _logger.exception("[Blueprint] Error en la evaluación del plano")
             raise ValidationError(f"Error procesando el SVG: {e}") from e
@@ -567,24 +481,10 @@ class SaleOrderLine(models.Model):
         - Evalúa las fórmulas y genera SVG + PNG.
         """
         self.ensure_one()
-        _logger.info(
+        _logger.debug(
             f"[Blueprint] Generando planos evaluados para línea {self.id}\
                   (Producto: {self.product_id.name})"
         )
-
-        # Limpiar adjuntos SVG anteriores asociados a esta línea
-        old_attachments = self.env["ir.attachment"].search(
-            [
-                ("res_model", "=", "sale.order.line"),
-                ("res_id", "=", self.id),
-                ("name", "ilike", f"blueprint_%_line_{self.id}_evaluated.svg"),
-            ]
-        )
-        if old_attachments:
-            _logger.debug(
-                f"[Blueprint] Se eliminarán {len(old_attachments)} adjuntos antiguos"
-            )
-            old_attachments.unlink()
 
         # Si el producto no tiene planos, no hacemos nada
         if not self.product_id or not self.product_id.product_tmpl_id.blueprint_ids:
@@ -648,7 +548,16 @@ class SaleOrderLine(models.Model):
                     )
 
             # Generar SVG evaluado + PNG para este blueprint
+            previous = self.env["ir.attachment"].search([
+                ("res_model", "=", "sale.order.line"),
+                ("res_id", "=", self.id),
+                ("name", "in", [
+                    f"blueprint_{type_blueprint}_{blueprint.id}_line_{self.id}_evaluated.svg",
+                    f"blueprint_{blueprint.id}_line_{self.id}_evaluated.svg",
+                ]),
+            ])
             result = self._generate_evaluated_blueprint_svg(blueprint, evaluated_values)
+            previous.unlink()
             evaluated_svgs.append(
                 {
                     "attachment_id": result["attachment_id"],
@@ -700,7 +609,7 @@ class SaleOrderLine(models.Model):
                         try:
                             int_value = int(val.custom_value)
                             result[var_name] = int_value
-                            _logger.info(
+                            _logger.debug(
                                 "[Blueprint][ATTR] Variable '%s' definida por "
                                 "custom_value: %s (valor crudo: %r)",
                                 var_name,
@@ -754,7 +663,7 @@ class SaleOrderLine(models.Model):
                 # Si el nombre del valor es un número (por ejemplo '1500' mmAltura)
                 int_value = int(val.name)
                 result[var_name] = int_value
-                _logger.info(
+                _logger.debug(
                     "[Blueprint][ATTR] Variable '%s' definida a partir de "
                     "valor estándar: %s (valor: %s)",
                     var_name,
@@ -762,7 +671,7 @@ class SaleOrderLine(models.Model):
                     val.display_name,
                 )
             except ValueError as e:
-                _logger.info(
+                _logger.debug(
                     "[Blueprint][ATTR] Valor estándar '%s' para atributo '%s' "
                     "no es convertible a int (ignorado). Error: %s",
                     val.name,

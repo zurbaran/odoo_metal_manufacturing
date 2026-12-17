@@ -1,5 +1,6 @@
 import base64
 
+from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, tagged
 
 
@@ -18,7 +19,9 @@ class TestBlueprintGeneration(TransactionCase):
                 "file": base64.b64encode(svg),
             }
         )
-        partner = self.env["res.partner"].create({"name": "Blueprint Generation Partner"})
+        partner = self.env["res.partner"].create(
+            {"name": "Blueprint Generation Partner"}
+        )
         order = self.env["sale.order"].create({"partner_id": partner.id})
         line = self.env["sale.order.line"].create(
             {
@@ -40,3 +43,34 @@ class TestBlueprintGeneration(TransactionCase):
         self.assertEqual(attachment.res_id, line.id)
         self.assertEqual(attachment.mimetype, "image/svg+xml")
         self.assertTrue(attachment.datas)
+
+        line._get_evaluated_blueprint("purchase")
+        self.assertTrue(attachment.exists())
+
+        blueprint.file = base64.b64encode(
+            svg.replace(
+                b"</svg>", b'<text id="a" class="odoo-formula">{{Missing}}</text></svg>'
+            )
+        )
+        with self.assertRaises(ValidationError):
+            line._get_evaluated_blueprint()
+
+    def test_batch_write_and_svg_limits(self):
+        template = self.env["product.template"].create({"name": "Drawing"})
+        model = self.env["product.blueprint"]
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"/>'
+        plans = model.create(
+            [
+                {"product_id": template.id, "name": name, "file": base64.b64encode(svg)}
+                for name in ("Front", "Side")
+            ]
+        )
+        plans.write({"file": base64.b64encode(svg), "type_blueprint": "purchase"})
+        self.assertEqual(set(plans.mapped("type_blueprint")), {"purchase"})
+        for invalid in (
+            b"not XML",
+            svg.replace(b"50", b"10000"),
+            svg.replace(b"/>", b"><script/></svg>"),
+        ):
+            with self.assertRaises(ValidationError):
+                plans.write({"file": base64.b64encode(invalid)})

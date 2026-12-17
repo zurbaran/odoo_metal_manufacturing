@@ -1,4 +1,7 @@
+import base64
+
 from odoo import Command
+from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase, tagged
 
 
@@ -29,6 +32,27 @@ class TestBlueprintReport(TransactionCase):
         )
         production.reference_ids.write({"sale_ids": [Command.link(order.id)]})
         self.assertFalse(production.move_dest_ids)
+        vals = {"order_id": order.id, "product_id": product.id}
+        line = self.env["sale.order.line"].create(vals)
+        action = production.action_print_blueprint_mrp()
+        report = action["context"].get("report_action") or action
+        self.assertEqual(report["context"]["active_ids"], line.ids)
         self.assertEqual(
-            production.action_print_blueprint_mrp(), order.action_print_blueprint()
+            report["report_name"], "product_blueprint_manager.report_mrp_blueprint_line"
         )
+        self.env["product.blueprint"].create(
+            {
+                "name": "AssemblyPlan",
+                "product_id": product.product_tmpl_id.id,
+                "file": base64.b64encode(
+                    b'<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"/>'
+                ),
+            }
+        )
+        rendered, _format = self.env["ir.actions.report"]._render_qweb_html(
+            report["report_name"], line.ids
+        )
+        self.assertIn(b"AssemblyPlan", rendered)
+        self.env["sale.order.line"].create(dict(vals))
+        with self.assertRaises(UserError):
+            production.action_print_blueprint_mrp()
