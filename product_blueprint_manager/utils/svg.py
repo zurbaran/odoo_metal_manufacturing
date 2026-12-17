@@ -26,6 +26,7 @@ _ELEMENTS = set(
     "svg g defs title desc metadata path line polyline polygon rect circle ellipse "
     "text tspan textPath linearGradient radialGradient stop clipPath mask marker "
     "pattern symbol use style "
+    "flowRoot flowRegion flowRegionExclude flowDiv flowPara flowSpan flowLine "
     # SVG 1.1 font outlines embedded by drawing tools. External font-face-uri
     # remains unsupported. Every descendant and attribute is checked below.
     "font font-face font-face-src font-face-name glyph missing-glyph hkern vkern".split()
@@ -150,10 +151,19 @@ def parse_drawing(encoded):
     for node in list(root.iter(*_EDITOR_NODES)):
         node.getparent().remove(node)
     font_ids = {font.get("id") for font in root.iter(f"{{{_SVG}}}font")}
+    unsupported = sorted(
+        {
+            tag.localname
+            for tag in map(etree.QName, root.iter())
+            if tag.namespace != _SVG or tag.localname not in _ELEMENTS
+        }
+    )
+    if unsupported:
+        raise ValidationError(
+            _("Unsupported SVG elements: %s", ", ".join(unsupported[:12]))
+        )
     for node in root.iter():
         tag = etree.QName(node)
-        if tag.namespace != _SVG or tag.localname not in _ELEMENTS:
-            raise ValidationError(_("Unsupported SVG element: %s", tag.localname))
         if tag.localname == "style":
             _validate_stylesheet(node, font_ids)
         for key, value in node.attrib.items():
@@ -172,3 +182,50 @@ def parse_drawing(encoded):
     # Cairo rounds the canvas after computing the viewBox transform.
     # Rounding physical units earlier shifts fine strokes on A4 drawings.
     return root, (width, height)
+
+
+def prepare_flow_text(root):
+    """Adapt validated Inkscape text frames in the rendering copy only.
+
+    CairoSVG paints the flowRegion rectangle as artwork and ignores flowPara.
+    Preserve explicit paragraphs and spans without drawing the layout geometry.
+    """
+    ns = f"{{{_SVG}}}"
+    flowed = set()
+    for frame in list(root.iter(ns + "flowRoot")):
+        rect = frame.find(f"{ns}flowRegion/{ns}rect")
+        for region in list(frame):
+            if region.tag in (ns + "flowRegion", ns + "flowRegionExclude"):
+                frame.remove(region)
+        has_formula = any(
+            "odoo-formula" in node.get("class", "").split() for node in frame.iter()
+        )
+        if not has_formula and not "".join(frame.itertext()).strip():
+            frame.getparent().remove(frame)
+            continue
+        if rect is None:
+            raise ValidationError(
+                _("Convert non-rectangular flowed text to regular text in Inkscape.")
+            )
+        x = rect.get("x", "0")
+        frame.tag = ns + "text"
+        frame.set("x", x)
+        frame.set("y", rect.get("y", "0"))
+        frame.set("dy", "1em")
+        flowed.add(frame)
+        first = True
+        for child in frame.iterdescendants():
+            if child.tag in (ns + "flowPara", ns + "flowLine"):
+                if not first:
+                    child.set("x", x)
+                    child.set("dy", "1.25em")
+                first = False
+            if child.tag in (
+                ns + "flowDiv",
+                ns + "flowPara",
+                ns + "flowSpan",
+                ns + "flowLine",
+            ):
+                child.tag = ns + "tspan"
+                flowed.add(child)
+    return flowed

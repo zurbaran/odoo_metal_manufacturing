@@ -294,3 +294,16 @@ referencias contradictorias o ambiguas bloquean la impresión.
 La OF usa el formato de papel del informe de planos de venta. Al regenerar
 un plano se reemplazan sus SVG anteriores de la misma línea, incluso si
 ha cambiado de fabricación a compra o viceversa.
+
+Actualización 19.0.12.3.6
+-------------------------
+Las cajas de texto fluido de Inkscape (flowRoot) se validan con el resto
+del SVG. La copia de impresión omite cajas vacías y transforma las cajas
+rectangulares en texto SVG con saltos explícitos. El archivo guardado no
+se reescribe al imprimir. CairoSVG no reproduce el ajuste automático de
+líneas de Inkscape. Para maquetación compleja o regiones no rectangulares,
+convertir el texto fluido a texto normal en Inkscape.
+
+Los errores de generación indican pedido, línea, producto y plano. Revisar
+todos los planos aplicables a las líneas del pedido, incluido el SVG
+almacenado en Odoo, que puede diferir de la copia local.

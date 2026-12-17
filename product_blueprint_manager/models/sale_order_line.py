@@ -9,7 +9,7 @@ from odoo import _, api, fields, models  # pyright: ignore[reportMissingImports]
 from odoo.exceptions import ValidationError  # pyright: ignore[reportMissingImports]
 
 from ..utils import evaluate_math_expression
-from ..utils.svg import parse_drawing
+from ..utils.svg import parse_drawing, prepare_flow_text
 
 # ---------------------------------------------------------------------------
 # Extensión de `sale.order.line` para la gestión de planos SVG con fórmulas.
@@ -117,6 +117,7 @@ class SaleOrderLine(models.Model):
         try:
             root, (width, height) = parse_drawing(blueprint.with_context(bin_size=False).file)
             blueprint._sanitize_svg_root(root)
+            flowed = prepare_flow_text(root)
             # Namespaces del SVG
             nsmap = {"svg": root.nsmap.get(None, "http://www.w3.org/2000/svg")}
             _logger.debug(f"[Blueprint] Espacios de nombres detectados: {nsmap}")
@@ -356,7 +357,13 @@ class SaleOrderLine(models.Model):
                           name=formula_name or elem_id, plan=blueprint.name)
                     )
                 text_element = _build_clean_text_node(elem, elem_id, str(round(float(value))))
-                elem.getparent().replace(elem, text_element)
+                if elem in flowed:
+                    # Keep inherited coordinates, paragraph offsets and transforms.
+                    elem[:] = []
+                    elem.text = text_element.text
+                    elem.set("style", text_element.get("style"))
+                else:
+                    elem.getparent().replace(elem, text_element)
 
             # Serializamos el SVG resultante (ya evaluado y normalizado)
             new_svg_data = etree.tostring(
@@ -565,7 +572,21 @@ class SaleOrderLine(models.Model):
                     ]),
                 ]
             )
-            result = self._generate_evaluated_blueprint_svg(blueprint, evaluated_values)
+            try:
+                result = self._generate_evaluated_blueprint_svg(blueprint, evaluated_values)
+            except ValidationError as exc:
+                raise ValidationError(
+                    self.env._(
+                        "Pedido %(order)s, línea ID %(line)s, producto %(product)s, "
+                        "plano %(plan)s (ID %(plan_id)s): %(reason)s",
+                        order=self.order_id.name,
+                        line=self.id,
+                        product=self.product_id.display_name,
+                        plan=blueprint.name,
+                        plan_id=blueprint.id,
+                        reason=str(exc),
+                    )
+                ) from exc
             previous.unlink()
             evaluated_svgs.append(
                 {
