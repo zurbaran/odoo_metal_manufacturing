@@ -1,3 +1,11 @@
+<!--
+    Archivo: reports/blueprint_report.xml
+    Qué hace: define la plantilla "report_blueprint_template".
+    ATENCIÓN: esta plantilla NO se usa en ningún sitio (ninguna acción ni
+    t-call la referencia) y su lógica es obsoleta: asume que
+    _get_evaluated_blueprint() devuelve un texto base64, cuando en realidad
+    devuelve una lista de diccionarios. Candidata a eliminar.
+-->
 <odoo>
     <!--
         Plantilla QWeb para mostrar un único plano (blueprint) sencillo.

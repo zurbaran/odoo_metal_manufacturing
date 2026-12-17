@@ -1,3 +1,5 @@
+# Índice de pruebas automáticas del módulo. Odoo ejecuta los test_* que
+# estén importados aquí cuando se lanzan los tests del módulo.
 from . import (
     test_blueprint_filtering,
     test_blueprint_filters_and_types,

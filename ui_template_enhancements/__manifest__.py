@@ -6,6 +6,7 @@
     "author": "Antonio Caballero",
     "license": "AGPL-3",
     "website": "https://github.com/zurbaran/odoo_metal_manufacturing",
+    # Dependencias de las plantillas que se modifican (web, portal, digest, auth_signup, mail, hr_expense, sale, purchase, account) y sale_order_secondary_unit por su columna de unidad.
     "depends": [
         "base",
         "web",
@@ -19,6 +20,7 @@
         "account",
         "sale_order_secondary_unit",
     ],
+    # Vistas XML y formato de papel que se cargan al instalar.
     "data": [
         "views/brand_promotion_message.xml",
         "views/digest_disable_mobile.xml",
@@ -34,6 +36,7 @@
         "views/report_parties_layout.xml",
         "views/report_paperformat.xml",
     ],
+    # Instalable en Odoo 19 (sin aplicación propia en el menú).
     "installable": True,
     "application": False,
 }

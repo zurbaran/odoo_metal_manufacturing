@@ -1,3 +1,11 @@
+"""Planos SVG evaluados para las líneas de pedido de venta.
+
+Este archivo extiende ``sale.order.line`` para generar los planos de cada
+línea: toma las variables de los atributos, evalúa las fórmulas del plano,
+sustituye las etiquetas ``odoo-formula`` del SVG por su valor y devuelve el
+SVG final (adjunto) y su versión PNG para el informe PDF.
+"""
+
 import base64
 import logging
 
@@ -30,6 +38,9 @@ _logger = logging.getLogger(__name__)
 
 
 class SaleOrderLine(models.Model):
+    """Línea de pedido con la lógica de planos evaluados (SVG, PNG y fórmulas)."""
+
+    # Extiende el modelo estándar de líneas de pedido.
     _inherit = "sale.order.line"
 
     # Campo técnico para guardar, en texto, el dict de variables que se usan
@@ -114,8 +125,12 @@ class SaleOrderLine(models.Model):
             raise ValidationError(_("No hay archivo SVG en el blueprint."))
 
         try:
+            # Valida el SVG y devuelve la raíz del árbol y su tamaño en píxeles.
             root, (width, height) = parse_drawing(blueprint.with_context(bin_size=False).file)
+            # Limpieza del nodo raíz (estilos de renderizado globales).
             blueprint._sanitize_svg_root(root)
+            # Convierte el texto fluido de Inkscape en texto normal (en la copia).
+            # Devuelve los elementos transformados para tratarlos aparte más abajo.
             flowed = prepare_flow_text(root)
             # Namespaces del SVG
             nsmap = {"svg": root.nsmap.get(None, "http://www.w3.org/2000/svg")}
@@ -160,8 +175,11 @@ class SaleOrderLine(models.Model):
 
             # Buscamos <text> que NO sean fórmulas para estimar el tamaño
             # de fuente típico del plano (así evitamos números gigantes).
+            # Todos los <text> del plano. Los de fórmula se omiten en el bucle siguiente.
             text_nodes = root.xpath(".//svg:text", namespaces=nsmap)
+            # Conjunto de ids de fórmulas (no se usa; se conserva del original).
             formula_ids = {e.get("id") for e in elements}  # noqa: F841
+            # Lista de tamaños de letra encontrados en los textos normales.
             size_values = []
 
             for t in text_nodes:
@@ -188,6 +206,8 @@ class SaleOrderLine(models.Model):
                     if parsed:
                         size_values.append(parsed)
 
+            # Tamaño de referencia: la media de los textos normales del plano,
+            # o 12px si el plano no tiene textos normales.
             if size_values:
                 avg_size = sum(size_values) / len(size_values)
                 # Redondeamos a entero para algo estable tipo "10px", "12px", etc.
@@ -206,6 +226,8 @@ class SaleOrderLine(models.Model):
             # ------------------------------------------------------------------
             # Helper para construir un nodo <text> limpio y legible
             # ------------------------------------------------------------------
+            # Función interna (cierre sobre ``blueprint`` y ``default_font_size``):
+            # crea el nodo <text> que sustituye a la etiqueta de fórmula.
             def _build_clean_text_node(elem, elem_id, text_value):
                 """Convierte cualquier nodo SVG (text, path, etc.) en un <text>
                 con estilo y posición coherentes para que el valor se vea nítido.
@@ -345,31 +367,40 @@ class SaleOrderLine(models.Model):
             # ------------------------------------------------------------------
             # Sustitución de fórmulas y normalización de textos
             # ------------------------------------------------------------------
+            # Recorre cada etiqueta de fórmula y la sustituye por su valor.
             for elem in elements:
+                # Nombre de la fórmula leído del nodo (aria-label, texto...).
                 formula_name = self._extract_formula_name_from_svg_element(elem)
                 elem_id = elem.get("id", "sin ID")
 
+                # Si no hay valor (o la evaluación dio "Error"), el plano no se puede generar.
                 value = evaluated_variables.get(formula_name)
                 if value is None or value == "Error":
                     raise ValidationError(
                         _("Missing or invalid dimension %(name)s in %(plan)s",
                           name=formula_name or elem_id, plan=blueprint.name)
                     )
+                # Nota: el valor se redondea SIEMPRE a entero antes de pintarlo.
                 text_element = _build_clean_text_node(elem, elem_id, str(round(float(value))))
                 if elem in flowed:
+                    # Texto fluido: se mantienen coordenadas, desplazamientos y transformaciones
+                    # del padre; solo se cambian el texto y el estilo.
                     # Keep inherited coordinates, paragraph offsets and transforms.
                     elem[:] = []
                     elem.text = text_element.text
                     elem.set("style", text_element.get("style"))
                 else:
+                    # Caso normal: el nodo de fórmula se reemplaza por el <text> nuevo.
                     elem.getparent().replace(elem, text_element)
 
-            # Serializamos el SVG resultante (ya evaluado y normalizado)
+            # Serializamos el SVG resultante (ya evaluado y normalizado).
+            # Se convierte a texto (str) para guardarlo como adjunto.
             new_svg_data = etree.tostring(
                 root, pretty_print=True, encoding="utf-8"
             ).decode("utf-8")
 
-            # Guardar adjunto SVG evaluado
+            # Guardar adjunto SVG evaluado: registro ir.attachment ligado a esta línea
+            # (res_model/res_id) con el SVG final codificado en base64.
             attachment = self.env["ir.attachment"].create(
                 {
                     "name": f"blueprint_{blueprint.type_blueprint}_{blueprint.id}_line_{self.id}_evaluated.svg",
@@ -398,8 +429,11 @@ class SaleOrderLine(models.Model):
             }
 
         except ValidationError:
+            # Los errores de validación ya son mensajes para el usuario: se relanzan tal cual.
             raise
         except Exception as e:
+            # Cualquier otro fallo se registra en el log con su traza y se convierte
+            # en un ValidationError con el mensaje original.
             _logger.exception("[Blueprint] Error en la evaluación del plano")
             raise ValidationError(f"Error procesando el SVG: {e}") from e
 
@@ -455,6 +489,7 @@ class SaleOrderLine(models.Model):
 
         # Recorremos todas las fórmulas definidas en la plantilla de producto
         # y extraemos sólo las variables listadas en available_attributes.
+        # Nota: no se filtra por plano; se recorren las fórmulas del producto entero.
         for formula in sale_order_line.product_id.product_tmpl_id.formula_ids:
             if not formula.formula_expression or not formula.available_attributes:
                 continue
@@ -494,7 +529,8 @@ class SaleOrderLine(models.Model):
             )
             return []
 
-        # Mapa de atributos seleccionados (para aplicar condiciones de plano)
+        # Mapa de atributos seleccionados (para aplicar condiciones de plano):
+        # {id_del_atributo: {nombres de los valores elegidos}}.
         attribute_values = {}
 
         # a) variantes / dinámicos
@@ -518,7 +554,9 @@ class SaleOrderLine(models.Model):
             if blueprint.type_blueprint != type_blueprint:
                 continue
 
-            # Aplicar condiciones de atributos (blueprint_condition_ids)
+            # Aplicar condiciones de atributos (blueprint_condition_ids).
+            # Si una condición exige valores y la línea no tiene ninguno de ellos,
+            # el plano se salta (skip_blueprint=True).
             skip_blueprint = False
             for condition in blueprint.blueprint_condition_ids:
                 required = set(condition.value_ids.mapped("name"))
@@ -540,6 +578,8 @@ class SaleOrderLine(models.Model):
 
             # Variables disponibles para las fórmulas de este plano
             variables = self._get_evaluated_variables(self)
+            # Evalúa cada fórmula del plano: clave = nombre de la etiqueta, valor = resultado
+            # (texto) o "Error" si la expresión no es válida.
             evaluated_values = {}
             for formula in blueprint.formula_ids:
                 if formula.name and formula.formula_expression:
@@ -566,6 +606,8 @@ class SaleOrderLine(models.Model):
                     ]),
                 ]
             )
+            # Genera el SVG y el PNG. Si falla, se añade a la excepción el contexto
+            # (pedido, línea, producto y plano) para localizar el problema.
             try:
                 result = self._generate_evaluated_blueprint_svg(blueprint, evaluated_values)
             except ValidationError as exc:
@@ -581,6 +623,7 @@ class SaleOrderLine(models.Model):
                         reason=str(exc),
                     )
                 ) from exc
+            # Borra los adjuntos generados antes para este plano (los sustituye el nuevo).
             previous.unlink()
             evaluated_svgs.append(
                 {
@@ -658,6 +701,8 @@ class SaleOrderLine(models.Model):
 
         # --- Atributos estándar proyectados como variable, si el atributo tiene
         #     algún valor is_custom (para obtener el "alias" de variable) ---
+        # Ejemplo: el atributo "Altura" tiene un valor is_custom "mmAltura";
+        # si el valor elegido es "1500", la variable mmAltura vale 1500.
         std_values = (
             self.product_template_attribute_value_ids
             + self.product_no_variant_attribute_value_ids

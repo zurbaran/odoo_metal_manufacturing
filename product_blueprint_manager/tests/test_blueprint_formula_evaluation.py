@@ -1,3 +1,4 @@
+"""Tests de evaluación segura de fórmulas de planos (expresiones válidas e inválidas)."""
 from odoo.tests.common import TransactionCase, tagged
 
 

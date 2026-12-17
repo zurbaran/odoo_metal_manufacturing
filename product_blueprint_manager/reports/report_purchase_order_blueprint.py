@@ -1,7 +1,14 @@
+"""Backend del informe de planos de compra (carga de datos para el QWeb).
+
+Este archivo define el modelo abstracto del informe. Odoo lo llama al
+imprimir el informe de planos de compra y le pasa los pedidos a imprimir.
+"""
+
 import logging
 
 from odoo import models
 
+# Logger del módulo: los mensajes aparecen con el prefijo [Blueprint][Purchase].
 _logger = logging.getLogger(__name__)
 
 

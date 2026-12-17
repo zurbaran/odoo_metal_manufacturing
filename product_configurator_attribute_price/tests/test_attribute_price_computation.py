@@ -1,11 +1,14 @@
+"""Tests del cálculo de precio de líneas de pedido con fórmulas y price_extra, con medidas personalizadas."""
 from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, tagged
 
 
 @tagged("post_install", "-at_install")
 class TestAttributePriceComputation(TransactionCase):
+    """Prueba el precio de línea con fórmula, la conservación de precios manuales y las validaciones al confirmar."""
     @classmethod
     def setUpClass(cls):
+        """Crea atributo 'Largo' con valor personalizado, producto con precio base 100, fórmula custom_value * 0.5 y price_extra 10."""
         super().setUpClass()
         cls.attribute = cls.env["product.attribute"].create(
             {"name": "Largo", "create_variant": "no_variant"}
@@ -51,6 +54,7 @@ class TestAttributePriceComputation(TransactionCase):
         cls.order = cls.env["sale.order"].create({"partner_id": partner.id})
 
     def _create_priced_line(self):
+        """Crea una línea con medida 200 y recalcula su precio."""
         line = self.env["sale.order.line"].create(
             {
                 "order_id": self.order.id,
@@ -71,12 +75,14 @@ class TestAttributePriceComputation(TransactionCase):
         return line
 
     def test_price_computation_with_formula_and_price_extra(self):
+        """Esperado: 100 base + 200*0.5 de fórmula + 10 de price_extra."""
         line = self._create_priced_line()
         expected_price = line.currency_id.round(100 + (200 * 0.5) + 10)
         self.assertEqual(line.price_unit, expected_price)
         self.assertEqual(line.technical_price_unit, expected_price)
 
     def test_manual_price_is_preserved(self):
+        """Un precio escrito a mano (777) no debe recalcularse."""
         line = self.env["sale.order.line"].create(
             {
                 "order_id": self.order.id,
@@ -91,6 +97,7 @@ class TestAttributePriceComputation(TransactionCase):
         self.assertAlmostEqual(line._price_with_attributes(0.12345), 0.12345)
 
     def test_confirmation_rechecks_invalid_formula(self):
+        """Una fórmula que divide por cero debe impedir confirmar el pedido."""
         self._create_priced_line()
         self.ptav.price_formula = "custom_value / 0"
         with self.assertRaises(ValidationError):
@@ -98,6 +105,7 @@ class TestAttributePriceComputation(TransactionCase):
         self.assertEqual(self.order.state, "draft")
 
     def test_confirmation_requires_custom_measurement(self):
+        """Sin medida pendiente, al confirmar debe fallar; con fórmula '0.001' debe dar 100.001."""
         line = self.env["sale.order.line"].create(
             {
                 "order_id": self.order.id,

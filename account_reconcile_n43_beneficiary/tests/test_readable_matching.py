@@ -1,3 +1,4 @@
+"""Tests de condiciones legibles, propuestas y migración de reglas N43 (Odoo 19)."""
 # Copyright 2026 Camarbax
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
@@ -16,8 +17,10 @@ from ..utils.text_matching import matches
 
 @tagged("post_install", "-at_install")
 class TestReadableMatching19(AccountTestInvoicingCommon):
+    """Pruebas de condiciones legibles, propuestas de conciliación y migración de reglas de 18.0."""
     @classmethod
     def setUpClass(cls):
+        """Crea diario legible, dos socios y una regla que empieza por COREMUTUA."""
         super().setUpClass()
         cls.company = cls.company_data["company"]
         cls.env["account.reconcile.model"].search(
@@ -47,6 +50,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         )
 
     def _line(self, label="COREMUTUA receipt", **extra):
+        """Crea una línea de extracto de prueba con importe -25 y la etiqueta indicada."""
         return (
             self.env["account.bank.statement.line"]
             .with_context(skip_retrieve_partner=True)
@@ -63,6 +67,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         )
 
     def test_operations_casing_and_exact_boundaries(self):
+        """Cada operación (empieza por, contiene, termina en, exacto) con mayúsculas, límites y caracteres especiales."""
         for kind, text, value, expected in [
             ("starts_with", "CORE", "core x", True),
             ("starts_with", "CORE", "x core", False),
@@ -80,6 +85,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertFalse(matches("starts_with", "CORE", "core", True))
 
     def test_core_resolution_and_anchor(self):
+        """COREMUTUA resuelve al socio si está al inicio (sin distinguir mayúsculas), no en medio."""
         line = self._line("coremutua receipt")
         line._retrieve_partner()
         self.assertEqual(line.partner_id, self.partner_a)
@@ -90,6 +96,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertEqual(self.model.trigger, "manual")
 
     def test_core_import_resolves_before_create_with_skip_context(self):
+        """El importador resuelve el socio por COREMUTUA antes de crear la línea."""
         wizard = self.env["account.statement.import"].create({})
         raw = {
             "conceptos": {"01": ("COREMUTUA receipt", ""), "05": ("Bank text", "")},
@@ -117,6 +124,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertEqual(transaction["amount"], -25)
 
     def test_conflicts_return_no_partner(self):
+        """Dos reglas con socios distintos dejan la línea sin socio."""
         self.model.copy(
             {
                 "name": "Conflicting CORE",
@@ -132,6 +140,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertFalse(line.partner_id)
 
     def test_signed_amount_and_journal_filters(self):
+        """Intervalo de importe firmado (-30 a -10), diario y socio restringidos."""
         self.model.write(
             {
                 "match_amount": "between",
@@ -163,6 +172,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertFalse(self.model._n43_conditions_apply(self._line(), self.partner_a))
 
     def test_bank_account_disagreement_is_ambiguous(self):
+        """Si el número de cuenta apunta a otro socio, no se resuelve; con socio explícito, se conserva."""
         self.env["res.partner.bank"].create(
             {
                 "partner_id": self.partner_b.id,
@@ -177,6 +187,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertEqual(line.partner_id, self.partner_b)
 
     def test_other_company_mapping_is_not_used(self):
+        """Una regla de otra compañía no se aplica."""
         company = self.env["res.company"].create({"name": "Other readable company"})
         self.model.copy(
             {
@@ -194,6 +205,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertEqual(line.partner_id, self.partner_a)
 
     def test_n43_preserves_original_concepts(self):
+        """Resolver el socio no cambia la etiqueta, el nombre ni los conceptos originales."""
         self.model.write({"n43_match_type": "contains", "n43_text": "TEMPLAGLASS"})
         line = self._line(
             "Holder CASHFra.261870 TEMPLAGLASS SL",
@@ -213,6 +225,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertFalse(line.is_reconciled)
 
     def test_backend_sql_uses_literal_options(self):
+        """Las opciones legibles se traducen a SQL literal: solo coincide el texto exacto."""
         model = self.env["account.reconcile.model"].create(
             {
                 "name": "Literal proposal",
@@ -237,6 +250,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertNotIn(model.id, result.get(partial.id, []))
 
     def _proposal_mapping(self, partner, text, **extra):
+        """Crea una regla de solo socio y después la convierte en propuesta añadiendo una cuenta."""
         model = self.model.copy(
             {
                 "name": "Proposal: " + partner.name,
@@ -257,6 +271,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         return model
 
     def test_partner_only_mapping_models_are_not_proposed(self):
+        """Una regla de solo socio no se propone en la conciliación."""
         line = self._line()
         self.assertFalse(self.model.can_be_proposed)
         self.assertNotIn(
@@ -265,6 +280,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         )
 
     def test_mapping_only_proposals_do_not_cross_suppliers(self):
+        """Cada proveedor solo recibe sus líneas; las no reconocidas no reciben proveedor."""
         model_a = self._proposal_mapping(self.partner_a, "COREMUTUA")
         model_b = self._proposal_mapping(self.partner_b, "COREDIGI")
         unmanaged = self.env["account.reconcile.model"].create(
@@ -301,6 +317,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
             self.assertIn(unmanaged.id, result.get(line.id, []))
 
     def test_mapping_proposals_also_check_existing_managed_conditions(self):
+        """La propuesta de mapeo también respeta la etiqueta legible y las condiciones de 18.0."""
         for extra in (
             {"n43_label_match_type": "starts_with", "n43_label_text": "CORE"},
             {"n43_source_conditions": {"match_nature": "amount_paid"}},
@@ -314,6 +331,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
                 self.assertNotIn(model_b.id, result.get(line.id, []))
 
     def test_mapping_proposals_use_extracted_transfer_beneficiary(self):
+        """En transferencias salientes se compara el beneficiario extraído, no la etiqueta completa."""
         model_a = self._proposal_mapping(
             self.partner_a, "Supplier A", n43_match_type="exact"
         )
@@ -348,6 +366,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertNotIn(model_b.id, result.get(legacy.id, []))
 
     def test_mapping_proposals_use_full_core_label(self):
+        """Con adeudo CORE se usa la etiqueta completa para proponer el socio."""
         model_a = self._proposal_mapping(self.partner_a, "COREMUTUA")
         model_b = self._proposal_mapping(self.partner_b, "COREDIGI")
         line_a = self._line(
@@ -369,6 +388,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertNotIn(model_a.id, result.get(line_b.id, []))
 
     def test_mapping_proposal_restrictions_are_preserved(self):
+        """Las restricciones de socio, importe y diario se conservan en la propuesta."""
         model = self._proposal_mapping(
             self.partner_a,
             "COREMUTUA",
@@ -400,6 +420,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertEqual(model.trigger, "manual")
 
     def test_mapping_proposals_respect_company(self):
+        """Una propuesta de otra compañía no se aplica a esta."""
         model = self._proposal_mapping(
             self.partner_a, "COREMUTUA", match_journal_ids=[Command.clear()]
         )
@@ -414,6 +435,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertNotIn(model.id, result.get(foreign.id, []))
 
     def test_advanced_python_never_reaches_postgresql(self):
+        """La regex avanzada se evalúa en Python y nunca se envía a PostgreSQL."""
         self.model.write({"n43_match_type": "regex", "n43_text": r"(?i:coremutua)\b"})
         self.assertEqual(self.model.match_label_param, ".*")
         line = self._line()
@@ -427,6 +449,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
 
     @mute_logger("odoo.sql_db")
     def test_native_regex_is_checked_in_both_engines(self):
+        """Una regex nativa no válida en PostgreSQL se rechaza al guardar."""
         with self.assertRaises(ValidationError), self.cr.savepoint():
             self.env["account.reconcile.model"].create(
                 {
@@ -439,6 +462,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertTrue(self.cr.fetchone()[0])
 
     def test_19_upgrade_preserves_previous_search_semantics(self):
+        """La migración de 19.0 conserva la búsqueda (re.search, sin distinguir mayúsculas) de la versión anterior."""
         model = self.env["account.reconcile.model"].create(
             {
                 "name": "Previous 19 port",
@@ -453,6 +477,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertEqual(model.n43_match_legacy["match_label_param"], "TEMPlA")
 
     def test_19_upgrade_preserves_contains_casefold(self):
+        """La migración de 19.0 conserva el 'contiene' sin distinguir mayúsculas (casefold)."""
         model = self.env["account.reconcile.model"].create(
             {
                 "name": "Previous 19 contains",
@@ -468,6 +493,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         self.assertEqual(model.n43_match_legacy["match_label_param"], "STRASSE")
 
     def test_18_migration_recovers_scopes_and_restrictions(self):
+        """La migración de 18.0 recupera el mapeo, los socios, el importe y la etiqueta, y es idempotente."""
         source = self.env["account.reconcile.model"].create(
             {
                 "name": "Original 18 rule",
@@ -573,6 +599,7 @@ class TestReadableMatching19(AccountTestInvoicingCommon):
         )
 
     def test_simple_prefix_conversion_keeps_anchor(self):
+        """Simplificar una regex con ancla conserva el comportamiento de 'empieza por'."""
         self.model.write(
             {
                 "n43_match_type": "regex",

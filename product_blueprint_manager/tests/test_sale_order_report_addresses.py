@@ -1,3 +1,4 @@
+"""Tests de los bloques de dirección del informe de planos del pedido (Odoo 19)."""
 from lxml import html
 
 from odoo.tests.common import TransactionCase
@@ -8,6 +9,7 @@ class TestSaleOrderReportAddresses(TransactionCase):
 
     @classmethod
     def setUpClass(cls):
+        """Crea cliente, direcciones de factura, envío y contacto alternativo, y un pedido con una línea."""
         super().setUpClass()
         cls.customer = cls.env["res.partner"].create(
             {
@@ -58,6 +60,7 @@ class TestSaleOrderReportAddresses(TransactionCase):
         )
 
     def _render_address_text(self):
+        """Renderiza el bloque de direcciones del plano y devuelve su texto plano."""
         rendered = self.env["ir.qweb"]._render(
             "product_blueprint_manager.report_sale_order_blueprint_page",
             {
@@ -70,6 +73,7 @@ class TestSaleOrderReportAddresses(TransactionCase):
         return " ".join(html.fromstring(rendered).text_content().split())
 
     def test_same_customer_invoice_and_shipping_address(self):
+        """Si factura y envío son el cliente, no aparecen bloques de dirección extra."""
         report_text = self._render_address_text()
 
         self.assertIn("Customer Street 101", report_text)
@@ -78,6 +82,7 @@ class TestSaleOrderReportAddresses(TransactionCase):
         self.assertNotIn("Shipping Address", report_text)
 
     def test_combined_invoice_and_shipping_address(self):
+        """Si factura y envío son la misma dirección, aparece un único bloque combinado."""
         self.order.write(
             {
                 "partner_invoice_id": self.invoice_address.id,
@@ -93,6 +98,7 @@ class TestSaleOrderReportAddresses(TransactionCase):
         self.assertNotIn("Shipping Street 303", report_text)
 
     def test_alternate_contact_with_separate_invoice_and_shipping(self):
+        """Con contacto alternativo, aparecen los bloques de factura y de envío."""
         self.order.write(
             {
                 "partner_id": self.alternate_contact.id,
@@ -110,6 +116,7 @@ class TestSaleOrderReportAddresses(TransactionCase):
         self.assertIn("Shipping Street 303", report_text)
 
     def test_shipping_block_only_when_invoice_is_primary_address(self):
+        """El bloque de envío aparece solo cuando la factura es la dirección principal."""
         self.order.write(
             {
                 "partner_id": self.invoice_address.id,
@@ -125,6 +132,7 @@ class TestSaleOrderReportAddresses(TransactionCase):
         self.assertIn("Shipping Street 303", report_text)
 
     def test_invoice_block_only_when_shipping_is_primary_address(self):
+        """El bloque de factura aparece solo cuando el envío es la dirección principal."""
         self.order.write(
             {
                 "partner_id": self.shipping_address.id,

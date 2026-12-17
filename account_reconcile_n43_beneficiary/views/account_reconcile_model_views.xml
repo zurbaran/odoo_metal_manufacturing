@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!--
+Vista heredada de la regla de conciliación: añade el bloque 'Readable Matching' para las condiciones N43.
+Oculta los campos nativos cuando hay una condición legible activa, para no tener dos criterios a la vez.
+-->
 <odoo>
     <record id="account_reconcile_model_form_readable" model="ir.ui.view">
         <field name="name">account.reconcile.model.form.n43.readable</field>

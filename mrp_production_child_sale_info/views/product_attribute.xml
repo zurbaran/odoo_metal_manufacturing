@@ -1,3 +1,7 @@
+<!--
+  Vista heredada de product.attribute (formulario). Añade el campo mrp_cut_height
+  justo después de create_variant, para marcar atributos de corte a medida.
+-->
 <odoo>
     <record id="product_attribute_cut_height" model="ir.ui.view">
         <field name="name">product.attribute.cut.height</field>

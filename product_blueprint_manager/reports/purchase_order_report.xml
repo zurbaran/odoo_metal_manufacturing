@@ -1,3 +1,10 @@
+<!--
+    Archivo: reports/purchase_order_report.xml
+    Qué hace: plantillas QWeb del plano de orden de compra. Imprime, por cada
+    línea del pedido, sus planos de tipo 'purchase' (una página por plano).
+    ATENCIÓN: se usa line_index (línea de la cabecera de cada plano) sin definirla
+    en esta plantilla. Revisar en Odoo real: podría fallar al imprimir.
+-->
 <odoo>
     <!--
         Plantilla principal del reporte de planos para Orden de Compra.

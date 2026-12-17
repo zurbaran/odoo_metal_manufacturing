@@ -1,15 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Archivo: reports/report_paperformat.xml
+    Qué hace: define el formato de página de los informes de planos
+    (A4 vertical, márgenes y resolución). Es el formato por defecto de los
+    planos (default="True").
+-->
 <odoo>
     <record id="paperformat_blueprint_reports" model="report.paperformat">
         <field name="name">Formato para Reportes de Planos</field>
+        <!-- Formato por defecto: se aplica a los informes que no indiquen otro. -->
         <field name="default" eval="True" />
         <field name="format">A4</field>
+        <!-- 0 indica que se usa el tamaño del formato A4 y no uno propio. -->
         <field name="page_height">0</field>
         <field name="page_width">0</field>
         <field name="orientation">Portrait</field>
+        <!-- Márgenes en milímetros. -->
         <field name="margin_top">40</field>
         <field name="margin_bottom">20</field>
         <field name="margin_left">7</field>
         <field name="margin_right">7</field>
+        <!-- Sin línea bajo la cabecera; espacio de 35 mm para la cabecera. -->
         <field name="header_line" eval="False" />
         <field name="header_spacing">35</field>
         <field name="dpi">90</field>

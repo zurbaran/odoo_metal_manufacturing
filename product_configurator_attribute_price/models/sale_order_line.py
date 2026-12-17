@@ -1,8 +1,10 @@
+"""Extensión de sale.order.line: precio unitario con fórmulas de atributo y nombre de línea con las medidas."""
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 
 class SaleOrderLine(models.Model):
+    """Extensión de sale.order.line: calcula el precio unitario aplicando las fórmulas de atributo y el nombre con las medidas."""
     _inherit = "sale.order.line"
 
     price_modified = fields.Monetary(
@@ -14,6 +16,7 @@ class SaleOrderLine(models.Model):
 
     @api.depends("price_unit")
     def _compute_price_modified(self):
+        """Copia price_unit al campo informativo price_modified (no almacenado)."""
         for line in self:
             line.price_modified = line.price_unit
 
@@ -54,6 +57,7 @@ class SaleOrderLine(models.Model):
         line.update({"price_unit": final_price, "technical_price_unit": final_price})
 
     def _price_with_attributes(self, price_so_far, *, confirming=False):
+        """Aplica sobre price_so_far las fórmulas y los incrementos fijos de los atributos de la línea. Con confirming=True, exige que las medidas pendientes estén rellenas."""
         self.ensure_one()
         line = self
         custom_ptavs = line.product_custom_attribute_value_ids.mapped(

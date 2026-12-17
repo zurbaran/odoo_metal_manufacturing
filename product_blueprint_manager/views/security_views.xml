@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Archivo: views/security_views.xml
+    Qué hace: restringe por grupo elementos que otras vistas añaden:
+      - La pestaña "Planos y Fórmulas" del producto: solo administradores.
+      - Los botones de impresión de planos en pedidos de venta: usuarios de planos.
+      - El botón de impresión en la OF: usuarios de planos.
+    Cada registro hereda una vista de este módulo mediante inherit_id.
+-->
 <odoo>
     <record id="view_product_template_blueprint_security" model="ir.ui.view">
         <field name="name">product.template.blueprint.security</field>

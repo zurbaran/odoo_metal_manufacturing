@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+Vista heredada de mail.mail_notification_light: sustituye la fila con enlace a odoo.com
+por una fila que solo conserva el enlace 'Unfollow', visible cuando show_unfollow es verdadero.
+-->
 <odoo>
     <template
         id="rm_poweredby__mail_notification_light"

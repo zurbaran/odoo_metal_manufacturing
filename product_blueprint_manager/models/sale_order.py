@@ -1,20 +1,21 @@
-# Módulo de extensión del modelo `sale.order` para añadir acciones
-# específicas de impresión de planos de fabricación y compra, así
-# como controlar el nombre base de los ficheros generados.
+"""Extensión de sale.order para imprimir los planos de fabricación y de compra desde el pedido."""
+# Extensión del modelo ``sale.order`` (pedido de venta) para imprimir planos.
+# Añade las acciones de impresión de planos de fabricación y de compra y
+# controla el nombre base de los PDF generados.
 
 import logging
 
 from odoo import _, models
 from odoo.exceptions import AccessError
 
-# Logger para trazar la ejecución de las acciones relacionadas con blueprints
+# Logger para trazar la ejecución de las acciones relacionadas con planos.
 _logger = logging.getLogger(__name__)
+# Grupo de seguridad necesario para imprimir planos.
 _BLUEPRINT_USER_GROUP = "product_blueprint_manager.group_product_blueprint_user"
 
 
 class SaleOrder(models.Model):
-    """Extensión del modelo sale.order para la impresión del
-    reporte de blueprints.
+    """Extensión del modelo sale.order para la impresión del reporte de planos.
 
     Este modelo añade:
       - Botones/acciones para imprimir planos de fabricación.
@@ -26,19 +27,15 @@ class SaleOrder(models.Model):
     _inherit = "sale.order"
 
     def action_print_blueprint(self):
-        """
-        Acción para imprimir el reporte de blueprints.
-        Para usar en un botón.
+        """Imprime el plano de fabricación del pedido (acción de botón).
 
         Flujo:
-          1. `ensure_one()` garantiza que la acción se ejecute sobre un único
+          1. Comprueba el permiso del usuario.
+          2. ``ensure_one()`` garantiza que la acción se ejecute sobre un único
              registro de pedido de venta.
-          2. Se escribe una traza de depuración en el log.
-          3. Se localiza la acción de informe definida en `ir.actions.report`
-             con el XML-ID
-             `product_blueprint_manager.action_report_sale_order_blueprint`.
-          4. Se llama a `report_action(self)` para generar el PDF asociado,
-             usando el propio pedido (`self`) como documento.
+          3. Se escribe una traza de depuración en el log.
+          4. Se localiza la acción de informe por su XML-ID y se llama a
+             ``report_action(self)`` para generar el PDF.
         """
         self._check_blueprint_user_access()
         self.ensure_one()
@@ -55,18 +52,13 @@ class SaleOrder(models.Model):
         ).report_action(self)
 
     def action_print_purchase_blueprint(self):
-        """
-        Acción para imprimir el reporte de planos asociados a órdenes de compra.
+        """Imprime los planos de compra del pedido (acción de botón).
 
-        Aunque el modelo de informe está ligado a `sale.order`, este método
+        Aunque el modelo de informe está ligado a ``sale.order``, este método
         genera un reporte pensado para el proveedor (plano de compra) en base
         a las líneas del propio pedido de venta.
 
-        Flujo:
-          1. `ensure_one()` asegura que solo se procese un pedido.
-          2. Se registra en el log la ejecución de la acción.
-          3. Se recupera la acción de informe específica para planos de compra.
-          4. Se llama a `report_action(self)` para generar el documento.
+        Flujo: igual que ``action_print_blueprint`` pero con el informe de compra.
         """
         self._check_blueprint_user_access()
         self.ensure_one()
@@ -79,32 +71,18 @@ class SaleOrder(models.Model):
         ).report_action(self)
 
     def _get_report_base_filename(self):
-        """
-        Sobreescribe el nombre base del reporte para el nuevo informe de
-        blueprints.
+        """Devuelve el nombre base del PDF de planos según el informe activo.
 
-        Esta función es llamada internamente por el motor de informes para
-        determinar el nombre base del archivo generado (antes de añadir
-        extensiones, sufijos de descarga, etc.).
-
-        Lógica aplicada:
-          - Solo se personaliza el nombre cuando el modelo activo es
-            `sale.order` y el registro activo coincide con `self.id`.
-          - Se consulta el contexto (`self.env.context`) para obtener el
-            identificador del reporte (`report`), que Odoo establece cuando
-            está generando un informe concreto.
-          - Si el reporte es:
-              * `product_blueprint_manager.report_sale_order_blueprint_document`
-                → nombre: `Plano_Fabricacion_<nombre_pedido>`
-              * `product_blueprint_manager.report_purchase_order_blueprint_document`
-                → nombre: `Plano_Compra_<nombre_pedido>`
-          - En cualquier otro caso, se delega en la implementación estándar
-            llamando a `super()._get_report_base_filename()`.
+        Odoo llama a esta función al generar el nombre del archivo (antes de
+        añadir la extensión). Solo cambia el nombre si el informe es uno de
+        los dos de planos; en el resto de casos usa el nombre estándar.
 
         Returns:
-            str: El nombre base del reporte.
+            str: El nombre base del reporte, por ejemplo
+            ``Plano_Fabricacion_S00012``.
         """
         self.ensure_one()
+        # Solo actúa si la llamada viene del propio pedido (mismo modelo e id).
         if (
             self.env.context.get("active_model") == "sale.order"
             and self.env.context.get("active_id") == self.id
@@ -112,6 +90,7 @@ class SaleOrder(models.Model):
             # El contexto `report` contiene el nombre técnico del informe
             # (`report_name` definido en `ir.actions.report`).
             report = self.env.context.get("report")
+            # Plano de fabricación.
             if report == (
                 "product_blueprint_manager.report_" "sale_order_blueprint_document"
             ):
@@ -121,6 +100,7 @@ class SaleOrder(models.Model):
                     f"fabricación: Plano_Fabricacion_{self.name}"
                 )
                 return f"Plano_Fabricacion_{self.name}"
+            # Plano de compra.
             elif report == (
                 "product_blueprint_manager.report_" "purchase_order_blueprint_document"
             ):
@@ -135,5 +115,6 @@ class SaleOrder(models.Model):
         return super()._get_report_base_filename()
 
     def _check_blueprint_user_access(self):
+        """Lanza ``AccessError`` si el usuario no pertenece al grupo de planos."""
         if not self.env.user.has_group(_BLUEPRINT_USER_GROUP):
             raise AccessError(_("No tiene permisos para generar planos de producto."))

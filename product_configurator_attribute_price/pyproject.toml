@@ -1,3 +1,4 @@
+# Configuración de empaquetado (PEP 517) con la herramienta whool. Odoo no la usa al instalar.
 [build-system]
 requires = ["whool"]
 build-backend = "whool.buildapi"

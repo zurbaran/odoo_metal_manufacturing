@@ -1,3 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Archivo: data/blueprint_report_data.xml
+    Qué hace: registra los informes (ir.actions.report) y las acciones de
+    ventana de planos. Se carga al instalar o actualizar el módulo.
+    Contenido: 2 informes para pedidos de venta (fabricación y compra),
+    2 acciones de ventana (Blueprints y Formulas) y 1 informe de línea de OF.
+-->
 <odoo>
     <!--
         Acción de informe para el "Plano Orden de Fabricación".
@@ -8,18 +16,22 @@
         - binding_*: hace que el informe aparezca como opción de impresión en sale.order.
     -->
     <record id="action_report_sale_order_blueprint" model="ir.actions.report">
+        <!-- Solo los usuarios del grupo de planos ven y pueden imprimir este informe. -->
         <field name="group_ids"
             eval="[(6, 0, [ref('product_blueprint_manager.group_product_blueprint_user')])]"
         />
         <field name="name">Plano Orden de Fabricación</field>
         <field name="model">sale.order</field>
         <field name="report_type">qweb-pdf</field>
+        <!-- Plantilla QWeb que dibuja el informe (reports/sale_order_report.xml). -->
         <field
       name="report_name"
     >product_blueprint_manager.report_sale_order_blueprint</field>
+        <!-- Nombre del PDF: Plano_Fabricacion - <nombre del pedido>. -->
         <field
       name="print_report_name"
     >'Plano_Fabricacion - %s' % (object.name)</field>
+        <!-- Aparece en el menú Imprimir de los pedidos de venta. -->
         <field name="binding_model_id" ref="sale.model_sale_order" />
         <field name="binding_type">report</field>
         <field name="binding_view_types">list,form</field>
@@ -38,9 +50,11 @@
         <field name="name">Plano Orden de Compra</field>
         <field name="model">sale.order</field>
         <field name="report_type">qweb-pdf</field>
+        <!-- Plantilla QWeb del plano de compra (reports/purchase_order_report.xml). -->
         <field
       name="report_name"
     >product_blueprint_manager.report_purchase_order_blueprint</field>
+        <!-- Nombre del PDF: Plano_Compra - <nombre del pedido>. -->
         <field
       name="print_report_name"
     >'Plano_Compra - %s' % (object.name)</field>
@@ -55,6 +69,7 @@
         - view_mode: list,form → vista árbol y formulario estándar.
     -->
     <record id="product_blueprint_action" model="ir.actions.act_window">
+        <!-- Solo gestores de planos pueden abrir esta pantalla. -->
         <field name="group_ids"
             eval="[(6, 0, [ref('product_blueprint_manager.group_product_blueprint_manager')])]"
         />
@@ -69,6 +84,7 @@
         - Esta acción se utiliza también en el menú "Formulas".
     -->
     <record id="product_blueprint_formula_action" model="ir.actions.act_window">
+        <!-- Solo gestores de planos pueden abrir esta pantalla. -->
         <field name="group_ids"
             eval="[(6, 0, [ref('product_blueprint_manager.group_product_blueprint_manager')])]"
         />
@@ -76,6 +92,13 @@
         <field name="res_model">product.blueprint.formula</field>
         <field name="view_mode">list,form</field>
     </record>
+    <!--
+        Informe del plano de una línea de fabricación (OF).
+        - Se lanza desde mrp_production.action_print_blueprint_mrp (models/mrp_production.py).
+        - model: sale.order.line → la impresión se hace sobre una línea de venta.
+        - paperformat_id False: no fija formato propio; ir.actions.report.get_paperformat
+          lo toma del plano de venta (models/ir_actions_report.py).
+    -->
     <record id="action_report_mrp_blueprint_line" model="ir.actions.report">
         <field name="name">Plano de la línea de fabricación</field>
         <field name="model">sale.order.line</field>

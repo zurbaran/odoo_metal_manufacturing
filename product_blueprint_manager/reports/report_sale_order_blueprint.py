@@ -78,6 +78,8 @@ class ReportBlueprintAutoGenerate(models.AbstractModel):
                 # - Filtrar blueprints aplicables según tipo de plano.
                 # - Evaluar fórmulas.
                 # - Generar SVG/PNG y adjuntarlos a la línea.
+                # Sin argumento: usa el tipo por defecto "manufacturing"
+                # (planos de orden de fabricación).
                 line._get_evaluated_blueprint()
 
         # Devolvemos la estructura estándar que espera el motor de reportes

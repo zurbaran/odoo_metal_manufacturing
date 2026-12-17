@@ -1,3 +1,6 @@
+# Configuración de ruff (linter y formateador) para todo el repositorio.
+# Reglas extra: B (bugs), C90 (complejidad), E501 (longitud), I (imports), UP (sintaxis moderna).
+# Orden de imports: estándar, terceros, odoo, odoo.addons, locales. Excluye setup/*.
 
 fix = true
 

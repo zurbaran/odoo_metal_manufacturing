@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+Vista heredada de digest.digest_section_mobile: oculta la sección de promoción de Odoo Mobile
+poniendo t-if=False en la celda de 3 columnas.
+-->
 <odoo>
     <template
         id="ui_disable_digest_section_mobile"

@@ -1,3 +1,5 @@
+# Workflow de CI: pruebas de la conciliación N43 (account_reconcile_n43_beneficiary) en Odoo 19 con PostgreSQL 16.
+# Se dispara en push y PR a 19.0, y a mano. Descarga Odoo 19 y los módulos OCA necesarios, instala dependencias y ejecuta los tests.
 name: Odoo 19 N43 beneficiary tests
 
 on:

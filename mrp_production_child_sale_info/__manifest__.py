@@ -1,3 +1,4 @@
+# Manifiesto: nombre, versión 19.0.1.0.7, dependencias (sale_mrp, sale_purchase_stock), vista de datos y hook post-instalación.
 {
     "name": "MRP Child MO Sale Propagation",
     "version": "19.0.1.0.7",

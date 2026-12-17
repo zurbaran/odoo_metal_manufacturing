@@ -1,4 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Archivo: views/menu.xml
+    Qué hace: crea el menú "Product Blueprints" con sus dos entradas
+    (Blueprints y Formulas). Todo el menú se muestra solo al grupo administrador.
+-->
 <odoo>
+    <!-- Menú raíz (aparece en la barra superior con el icono del módulo). -->
     <menuitem
         id="menu_product_blueprints_root"
         name="Product Blueprints"
@@ -7,6 +14,7 @@
         groups="product_blueprint_manager.group_product_blueprint_manager"
     />
 
+    <!-- Submenú "Blueprints": abre la lista de planos (acción product_blueprint_action). -->
     <menuitem
         id="menu_product_blueprints"
         name="Blueprints"
@@ -16,6 +24,7 @@
         groups="product_blueprint_manager.group_product_blueprint_manager"
     />
 
+    <!-- Submenú "Formulas": abre la lista de fórmulas (acción product_blueprint_formula_action). -->
     <menuitem
         id="menu_product_blueprint_formulas"
         name="Formulas"

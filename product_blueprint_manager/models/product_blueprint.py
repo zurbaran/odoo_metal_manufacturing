@@ -16,23 +16,26 @@ from lxml import etree
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+# Validador del SVG (perfil estático admitido) definido en utils/svg.py.
 from ..utils.svg import parse_drawing
 
 _logger = logging.getLogger(__name__)
 
 
 class ProductBlueprint(models.Model):
+    """Plano SVG de un producto, con sus fórmulas y condiciones de aplicación."""
+
     _name = "product.blueprint"
     _description = "Product Blueprint"
 
     # Nombre legible del plano (por ejemplo “Plano Vista Frontal”).
     # Debe ser único por producto
-
     name = fields.Char("Nombre del Plano", required=True)
 
     # Archivo SVG bruto del plano.
     # - Se almacena en base64.
     # - Se higieniza antes de guardar (ver _sanitize_svg_content).
+    # attachment=True: el contenido se guarda como adjunto de Odoo (ir.attachment).
     file = fields.Binary(
         "Archivo del Plano",
         required=True,
@@ -154,6 +157,12 @@ class ProductBlueprint(models.Model):
             )
 
     def _sanitize_svg_content(self, file_b64, blueprint_name=None):
+        """Valida y limpia un SVG en base64 y lo devuelve listo para guardar.
+
+        Pasos: ``parse_drawing`` (validación de seguridad), higiene del nodo
+        raíz, reserialización con sangría y re-codificación en base64. Devuelve
+        el mismo tipo (str o bytes) que recibió.
+        """
         root, _size = parse_drawing(file_b64)
         self._sanitize_svg_root(root, blueprint_name=blueprint_name)
 
@@ -183,6 +192,8 @@ class ProductBlueprint(models.Model):
         - Localiza nodos con class='odoo-formula'.
         - Extrae nombre visible, id de nodo y estilos básicos (fill/font-size).
         - Crea (si no existen) los registros product.blueprint.formula.name.
+
+        Cualquier error se convierte en ``UserError`` con el mensaje original.
         """
         # Procesar cada blueprint del recordset.
         for blueprint in self:
@@ -195,13 +206,15 @@ class ProductBlueprint(models.Model):
                 continue
 
             try:
+                # Lee el archivo sin el tamaño en bytes (bin_size=False) y lo valida.
                 tree, _size = parse_drawing(blueprint.with_context(bin_size=False).file)
                 # Aplicamos la misma higiene de nodo raíz que usamos al guardar.
                 # Esto hace que la detección de fórmulas vea el mismo SVG
                 # “sano” que luego usará la evaluación.
                 self._sanitize_svg_root(tree, blueprint_name=blueprint.name)
 
-                # Localizar todos los nodos que tengan exactamente class="odoo-formula".
+                # Localizar todos los nodos que tengan la clase "odoo-formula"
+                # (la clase puede ir acompañada de otras clases separadas por espacios).
                 # Si se necesitan clases múltiples, se podría cambiar a contains().
                 formula_nodes = tree.xpath("//*[contains(concat(' ', normalize-space(@class), ' '), ' odoo-formula ')]")
                 _logger.debug(
@@ -348,10 +361,10 @@ class ProductBlueprint(models.Model):
         """
 
         def extract_from_style(style_str):
-            """Convierte un string CSS en un pequeño dict de propiedades.
+            """Convierte un string CSS en las tres propiedades que nos interesan.
 
             Ejemplo:
-                'fill:#000;font-size:12px' → {'fill': '#000', 'font-size': '12px'}
+                'fill:#000;font-size:12px' → ('#000', '12px', None)
             """
             style_map = {}
             for part in style_str.split(";"):
@@ -411,6 +424,7 @@ class ProductBlueprint(models.Model):
     # Restricciones y hooks de create/write
     # -------------------------------------------------------------------------
 
+    # Restricción SQL: el nombre del plano no puede repetirse dentro de un producto.
     _unique_product_name = models.Constraint(
         "UNIQUE (product_id, name)",
         "El nombre del plano debe ser único para cada producto.",
@@ -450,9 +464,12 @@ class ProductBlueprint(models.Model):
         return blueprints
 
     def write(self, vals):
+        """Higieniza el SVG si cambia el archivo y vuelve a extraer las fórmulas."""
+        # Si se cambia el archivo, se higieniza antes de guardar (sin modificar vals original).
         if vals.get("file"):
             vals = dict(vals, file=self._sanitize_svg_content(vals["file"]))
         result = super().write(vals)
+        # Tras guardar un SVG nuevo, se vuelven a detectar sus fórmulas.
         if vals.get("file"):
             self._extract_svg_formulas()
         return result

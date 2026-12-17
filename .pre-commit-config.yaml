@@ -1,3 +1,8 @@
+# Hooks de pre-commit del repositorio (se ejecutan con: pre-commit run --all-files).
+# Bloques: hooks locales (archivos prohibidos, .po en inglés, prettier, eslint),
+# herramientas OCA (manifiestos, README, dependencias, checks de módulo y de .po),
+# hooks genéricos (espacios, fin de archivo, XML, codificación, conflictos) y
+# ruff y pylint-odoo para el estilo del código Python.
 exclude: |
   (?x)
   # NOT INSTALLABLE ADDONS

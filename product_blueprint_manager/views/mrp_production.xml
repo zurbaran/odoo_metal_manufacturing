@@ -1,3 +1,8 @@
+<!--
+    Archivo: views/mrp_production.xml
+    Qué hace: añade el botón "Plano Fabricación" a la cabecera de la orden de
+    fabricación (mrp.production).
+-->
 <odoo>
     <!--
         Módulo: product_blueprint_manager
@@ -21,8 +26,8 @@
         3) Al hacer clic:
            - Se ejecuta action_print_blueprint_mrp() en mrp.production.
            - Ese método busca el pedido de venta relacionado.
-           - Reutiliza sale.order.action_print_blueprint() para generar
-             el mismo reporte de planos de fabricación que desde el pedido.
+           - Lanza el informe report_mrp_blueprint_line para generar
+             el plano de fabricación de la línea de venta identificada (ver models/mrp_production.py).
     -->
     <!-- Botón Plano Fabricación en Orden de Fabricación -->
     <record id="mrp_production_form_inherit_blueprint_button" model="ir.ui.view">

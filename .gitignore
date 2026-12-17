@@ -1,3 +1,4 @@
+# Archivos ignorados por git: caché de Python, caché de ruff y un script local (cat_all.sh).
 cat_all.sh
 __pycache__/
 *.py[cod]

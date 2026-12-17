@@ -1,3 +1,6 @@
+# Manifiesto del módulo product_configurator_attribute_price.
+# Declara dependencias (sale, product, metal_formula_engine) y las dos vistas XML que se cargan.
+# No carga security/ (ese archivo no existe en el módulo).
 {
     "name": "Product Configurator Attribute Price",
     "version": "19.0.5.4.1",

@@ -1,3 +1,5 @@
+# Configuración de empaquetado (PEP 517). Odoo no la usa al instalar el módulo;
+# solo sirve para construir el paquete Python con la herramienta whool.
 [build-system]
 requires = ["whool"]
 build-backend = "whool.buildapi"
