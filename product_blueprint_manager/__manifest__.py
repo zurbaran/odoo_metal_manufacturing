@@ -5,7 +5,7 @@
     # Nombre técnico visible en Aplicaciones.
     "name": "Product Blueprint Manager",
     # Versión del módulo (19.0 = versión de Odoo; luego mayor.menor.parche).
-    "version": "19.0.12.3.6",
+    "version": "19.0.12.3.7",
     # Categoría en la que aparece en la lista de aplicaciones.
     "category": "Manufacturing",
     # Resumen corto mostrado en la ficha del módulo (texto original en español).
@@ -47,7 +47,6 @@
         "views/menu.xml",
         "reports/sale_order_report.xml",
         "reports/purchase_order_report.xml",
-        "reports/blueprint_report.xml",
     ],
     # Librerías Python externas que deben estar instaladas en el servidor:
     # cairosvg (SVG→PNG) y tinycss2 (lectura de hojas de estilo SVG).

@@ -5,6 +5,7 @@ import base64
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase, tagged
+from odoo.tools.safe_eval import safe_eval
 
 
 @tagged("-at_install", "post_install")
@@ -122,3 +123,42 @@ class TestBlueprintReport(TransactionCase):
             {"name": "Test blueprint format", "format": "A4", "margin_left": 17}
         )
         self.assertEqual(mrp.get_paperformat(), sale.paperformat_id)
+
+    def test_order_download_names_and_line_numbers(self):
+        """Los dos informes usan el pedido original y numeran sus dos líneas."""
+        order = self.env["sale.order"].create(
+            {"partner_id": self.env.company.partner_id.id}
+        )
+        product = self.env["product.product"].create({"name": "Panel"})
+        self.env["sale.order.line"].create(
+            [
+                {"order_id": order.id, "product_id": product.id, "sequence": seq}
+                for seq in (10, 20)
+            ]
+        )
+        for kind, plan_type, prefix in (
+            ("sale", "manufacturing", "Plano_Fabricacion"),
+            ("purchase", "purchase", "Plano_Compra"),
+        ):
+            with self.subTest(kind=kind):
+                self.env["product.blueprint"].create(
+                    {
+                        "name": prefix,
+                        "type_blueprint": plan_type,
+                        "product_id": product.product_tmpl_id.id,
+                        "file": base64.b64encode(
+                            b'<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"/>'
+                        ),
+                    }
+                )
+                report = self.env.ref(
+                    f"product_blueprint_manager.action_report_{kind}_order_blueprint"
+                )
+                self.assertEqual(report.model, "sale.order")
+                self.assertEqual(
+                    safe_eval(report.print_report_name, {"object": order}),
+                    f"{prefix} - {order.name}",
+                )
+                rendered, _format = report._render_qweb_html(report.report_name, order.ids)
+                for index in (1, 2):
+                    self.assertIn(f"Línea del pedido: {index}".encode(), rendered)

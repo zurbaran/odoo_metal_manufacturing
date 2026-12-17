@@ -1,7 +1,3 @@
-"""Paquete raíz de product_blueprint_manager.
+"""Modelos de planos. Odoo carga los informes QWeb desde el manifiesto."""
 
-Al cargarse el módulo, Odoo importa este paquete. Aquí solo se importan
-``models`` (modelos de datos) y ``reports`` (informes PDF) para registrarlos.
-"""
-
-from . import models, reports
+from . import models
