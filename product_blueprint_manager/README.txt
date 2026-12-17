@@ -307,3 +307,39 @@ convertir el texto fluido a texto normal en Inkscape.
 Los errores de generación indican pedido, línea, producto y plano. Revisar
 todos los planos aplicables a las líneas del pedido, incluido el SVG
 almacenado en Odoo, que puede diferir de la copia local.
+
+Compatibilidad de impresión con Inkscape
+----------------------------------------
+Se han contrastado los nombres SVG registrados en sp-factory.cpp de
+Inkscape 1.4.3. El lector prepara planos estáticos para CairoSVG.
+
+* Se procesan formas, curvas, grupos, clones locales, símbolos, marcadores,
+  degradados lineales y radiales, patrones, máscaras, recortes, fuentes SVG,
+  texto, referencias de texto, switch e imágenes PNG/JPEG incrustadas
+  (24 megapíxeles en total). Los enlaces pierden el destino.
+* Al importar se eliminan nodos auxiliares de Inkscape, Sodipodi y Corel.
+  Conservar el original editable. Los efectos de trayecto deben incluir la
+  geometría calculada en el atributo d.
+* Para shape-inside se respetan los tspan posicionados o se toma el origen
+  del rectángulo. Revisar la composición del texto largo y las fuentes.
+  Las regiones de texto complejas sin posiciones requieren conversión.
+* CairoSVG ofrece soporte parcial de feBlend, feFlood y feOffset. Los filtros
+  complejos, mallas y tramas sin uso pueden permanecer en defs. Cuando se
+  utilizan, convertir solo esos objetos a trazados o a imágenes incrustadas.
+  Mantener las cotas odoo-formula como texto.
+* Se rechazan scripts, eventos, contenido HTML, animaciones, referencias
+  externas, DTD y reglas CSS fuera del perfil admitido. Se mantienen los
+  límites de 5 MiB, 8192 píxeles por lado y 24 megapíxeles por plano.
+
+Para revisar en una pasada los planos accesibles, incluso los archivados,
+ejecutar en el shell de Odoo de la base correspondiente::
+
+    from odoo.addons.product_blueprint_manager.utils.audit_library import audit_library
+    total, errores = audit_library(env)
+    print(total, len(errores))
+    for problema in errores:
+        print(problema)
+
+La revisión lee los archivos guardados sin crear adjuntos ni escribir en la
+base. Devuelve identificador, nombre y motivo por plano incompatible. No
+evalúa las fórmulas de un pedido ni comprueba el aspecto final del PDF.

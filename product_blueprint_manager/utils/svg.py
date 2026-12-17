@@ -3,10 +3,12 @@
 import base64
 import math
 import re
+from io import BytesIO
 
 import tinycss2
 from tinycss2.color3 import parse_color
 from lxml import etree
+from PIL import Image
 
 from odoo import _
 from odoo.exceptions import ValidationError
@@ -25,23 +27,87 @@ _UNITS = {
 _ELEMENTS = set(
     "svg g defs title desc metadata path line polyline polygon rect circle ellipse "
     "text tspan textPath linearGradient radialGradient stop clipPath mask marker "
-    "pattern symbol use style "
-    "flowRoot flowRegion flowRegionExclude flowDiv flowPara flowSpan flowLine "
+    "pattern symbol use style a switch tref image "
+    "filter feBlend feFlood feOffset "
+    "flowRoot flowRegion flowRegionExclude flowDiv flowPara flowSpan flowLine flowRegionBreak "
     # SVG 1.1 font outlines embedded by drawing tools. External font-face-uri
     # remains unsupported. Every descendant and attribute is checked below.
     "font font-face font-face-src font-face-name glyph missing-glyph hkern vkern".split()
 )
 
 
+# Static object families from Inkscape 1.4.3 src/object/sp-factory.cpp.
+# Unsupported paint servers can be left behind in defs by the editor.
+# Refuse actual uses instead of printing an incorrect solid fill.
+_COMPLEX = set(
+    "mesh meshGradient meshPatch meshRow meshgradient meshpatch meshrow "
+    "hatch hatchPath hatchpath solidColor solidcolor color-profile "
+    "feColorMatrix feComponentTransfer feComposite feConvolveMatrix "
+    "feDiffuseLighting feDisplacementMap feDistantLight feFuncA feFuncB "
+    "feFuncG feFuncR feGaussianBlur feImage feMerge feMergeNode feMorphology "
+    "fePointLight feSpecularLighting feSpotLight feTile feTurbulence".split()
+)
+_KNOWN = _ELEMENTS | _COMPLEX
 _EDITOR_NODES = (
     f"{{{_SVG}}}metadata",
-    "{http://www.inkscape.org/namespaces/inkscape}perspective",
-    "{http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd}namedview",
+    "{http://www.inkscape.org/namespaces/inkscape}*",
+    "{http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd}*",
+    "{http://inkscape.sourceforge.net/DTD/sodipodi-0.dtd}*",
+    "{http://www.corel.com/coreldraw/odm/2003}*",
 )
+_LOCAL_URL = re.compile(r"""url\(\s*(["']?)#([\w.:-]+)\1\s*\)""", re.I)
+
+
+def _check_bitmap(value, remaining):
+    """CairoSVG accepts nested SVG too. Only allow bounded raster data."""
+    header, separator, data = value.partition(",")
+    formats = {"data:image/png;base64": "PNG", "data:image/jpeg;base64": "JPEG"}
+    fmt = formats.get(header.lower())
+    if separator and fmt:
+        try:
+            raw = base64.b64decode("".join(data.split()), validate=True)
+            with Image.open(BytesIO(raw), formats=[fmt]) as img:
+                pixels = img.width * img.height
+                if pixels <= remaining and (fmt == "PNG" or b"<svg" not in raw):
+                    img.verify()
+                    return pixels
+        except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
+            pass
+    raise ValidationError(
+        _("Embed valid PNG or JPEG images only (24 megapixels total).")
+    )
+
+
+def _check_effects(root, references):
+    unsupported = set()
+    for node in root.iter():
+        name = etree.QName(node).localname
+        if name not in _COMPLEX:
+            continue
+        parent = node
+        while parent is not None and parent.tag != f"{{{_SVG}}}defs":
+            if parent.get("id") in references:
+                unsupported.add(name)
+                break
+            parent = parent.getparent()
+        if parent is None:
+            unsupported.add(name)
+    if unsupported:
+        raise ValidationError(
+            _(
+                "Flatten these effects in Inkscape before printing: %s",
+                ", ".join(sorted(unsupported)),
+            )
+        )
+
+
 _PAINT = set(
     "fill fill-rule fill-opacity stroke stroke-width stroke-linecap stroke-linejoin "
     "stroke-dasharray stroke-dashoffset stroke-opacity stroke-miterlimit opacity "
-    "font-family font-size font-weight font-style text-anchor letter-spacing".split()
+    "font-family font-size font-weight font-style text-anchor letter-spacing "
+    "stop-color stop-opacity color clip-path clip-rule mask filter marker-start "
+    "marker-mid marker-end visibility display font-stretch word-spacing "
+    "paint-order vector-effect text-decoration".split()
 )
 _CSS_VALUES = {
     "ident",
@@ -97,6 +163,10 @@ def _validate_stylesheet(node, font_ids):
                 )
                 if not match or match[2] not in font_ids:
                     raise ValidationError(_("SVG fonts must be embedded."))
+                continue
+            if decl.lower_name in _PAINT and _LOCAL_URL.fullmatch(
+                tinycss2.serialize(decl.value).strip()
+            ):
                 continue
             if _is_static_color(decl):
                 continue
@@ -155,30 +225,49 @@ def parse_drawing(encoded):
         {
             tag.localname
             for tag in map(etree.QName, root.iter())
-            if tag.namespace != _SVG or tag.localname not in _ELEMENTS
+            if tag.namespace != _SVG or tag.localname not in _KNOWN
         }
     )
     if unsupported:
         raise ValidationError(
             _("Unsupported SVG elements: %s", ", ".join(unsupported[:12]))
         )
+    remaining = 24000000
+    references = set()
     for node in root.iter():
         tag = etree.QName(node)
         if tag.localname == "style":
             _validate_stylesheet(node, font_ids)
+            references.update(m[2] for m in _LOCAL_URL.finditer(node.text or ""))
+        if tag.localname == "a":
+            # A printed link is just a group. Never follow its target.
+            for key in list(node.attrib):
+                if etree.QName(key).localname in {"href", "target", "ping", "download"}:
+                    del node.attrib[key]
+        if tag.localname == "image" and not any(
+            key in node.attrib for key in ("href", "{http://www.w3.org/1999/xlink}href")
+        ):
+            raise ValidationError(_("Missing embedded SVG image."))
         for key, value in node.attrib.items():
             name = etree.QName(key).localname.lower()
             if name.startswith("on") or name in {"base", "src"}:
                 raise ValidationError(_("Unsupported SVG attribute: %s", name))
-            if name == "href" and not re.fullmatch(r"#[\w.:-]+", value):
-                raise ValidationError(_("SVG references must be local."))
+            if name == "href":
+                if tag.localname == "image":
+                    remaining -= _check_bitmap(value, remaining)
+                    continue
+                if not re.fullmatch(r"#[\w.:-]+", value):
+                    raise ValidationError(_("SVG references must be local."))
+                references.add(value[1:])
             if name == "style" and re.search(
                 r"(?:^|;)\s*(width|height)\s*:", value, re.I
             ):
                 raise ValidationError(_("Use SVG width and height attributes."))
-            clean = re.sub(r"url\(\s*#[\w.:-]+\s*\)", "", value, flags=re.I)
+            references.update(m[2] for m in _LOCAL_URL.finditer(value))
+            clean = _LOCAL_URL.sub("", value)
             if re.search(r"url\s*\(|@import|javascript:|/\*|\\", clean, re.I):
                 raise ValidationError(_("Unsupported SVG resource."))
+    _check_effects(root, references)
     # Cairo rounds the canvas after computing the viewBox transform.
     # Rounding physical units earlier shifts fine strokes on A4 drawings.
     return root, (width, height)
@@ -192,8 +281,37 @@ def prepare_flow_text(root):
     """
     ns = f"{{{_SVG}}}"
     flowed = set()
+    # SVG 2 Inkscape frames often include positioned fallback tspans.
+    # Preserve those coordinates. For plain content supply the rectangle origin.
+    rectangles = {n.get("id"): n for n in root.iter(ns + "rect") if n.get("id")}
+    for text in root.iter(ns + "text"):
+        shape = text.get("shape-inside", "")
+        for prop in text.get("style", "").split(";"):
+            key, _separator, value = prop.partition(":")
+            if key.strip().lower() == "shape-inside":
+                shape = value.strip()
+        match = _LOCAL_URL.fullmatch(shape)
+        if not match or not "".join(text.itertext()).strip():
+            continue
+        if (text.get("x") and text.get("y")) or (
+            len(text) and text[0].get("x") and text[0].get("y")
+        ):
+            continue
+        rect = rectangles.get(match[2])
+        if rect is None or rect.get("transform"):
+            raise ValidationError(_("Convert shaped text to regular text in Inkscape."))
+        text.set("x", rect.get("x", "0"))
+        text.set("y", rect.get("y", "0"))
+        text.set("dy", "1em")
     for frame in list(root.iter(ns + "flowRoot")):
         rect = frame.find(f"{ns}flowRegion/{ns}rect")
+        regions = frame.findall(ns + "flowRegion")
+        simple = (
+            len(regions) == 1
+            and len(regions[0]) == 1
+            and not regions[0].get("transform")
+            and frame.find(ns + "flowRegionExclude") is None
+        )
         for region in list(frame):
             if region.tag in (ns + "flowRegion", ns + "flowRegionExclude"):
                 frame.remove(region)
@@ -203,7 +321,12 @@ def prepare_flow_text(root):
         if not has_formula and not "".join(frame.itertext()).strip():
             frame.getparent().remove(frame)
             continue
-        if rect is None:
+        if (
+            not simple
+            or rect is None
+            or rect.get("transform")
+            or frame.find(".//" + ns + "flowRegionBreak") is not None
+        ):
             raise ValidationError(
                 _("Convert non-rectangular flowed text to regular text in Inkscape.")
             )

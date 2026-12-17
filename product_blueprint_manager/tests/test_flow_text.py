@@ -92,3 +92,67 @@ class TestInkscapeFlow(TransactionCase):
             self.line._get_evaluated_blueprint()
         for value in (self.plan.name, self.line.order_id.name, "Missing"):
             self.assertIn(value, str(caught.exception))
+
+    def test_editor_data_links_and_embedded_bitmap(self):
+        image = BytesIO()
+        Image.new("RGB", (4, 4), "red").save(image, format="PNG")
+        data = base64.b64encode(image.getvalue()).decode()
+        self.plan.file = base64.b64encode(
+            f"""<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80"
+              xmlns:i="http://www.inkscape.org/namespaces/inkscape"
+              xmlns:xlink="http://www.w3.org/1999/xlink">
+              <defs><i:path-effect id="effect"/><i:tag><i:tagref/></i:tag>
+                <filter id="unused"><feGaussianBlur stdDeviation="3"/></filter>
+              </defs>
+              <a xlink:href="https://example.org">
+                <switch><image width="40" height="40"
+                  xlink:href="data:image/png;base64,{data}"/></switch>
+              </a>
+              <path d="M50 10H100" stroke="blue" i:path-effect="#effect"/>
+            </svg>""".encode()
+        )
+        (result,) = self.line._get_evaluated_blueprint()
+        self.assertNotIn("example.org", result["markup"])
+        self.assertNotIn("<i:path-effect", result["markup"])
+        png = Image.open(BytesIO(base64.b64decode(result["png_base64"])))
+        self.assertEqual(png.convert("RGB").getpixel((20, 20)), (255, 0, 0))
+
+    def test_unsafe_or_unprintable_objects(self):
+        for content in (
+            '<image href="file:///tmp/image.png"/>',
+            '<image href="data:image/svg+xml;base64,PHN2Zy8+"/>',
+            '<image href="data:image/png;base64,PHN2Zy8+"/>',
+            '<image href="https://example.org/test.png"/>',
+            '<a href="#x"><script/></a>',
+            "<switch><foreignObject/></switch>",
+            '<defs><filter><feImage href="file:///tmp/x"/></filter></defs>',
+            '<defs><filter id="f"><feGaussianBlur/></filter></defs>'
+            '<path style="filter:url(&quot;#f&quot;)"/>',
+            '<defs><meshgradient id="m"/></defs><rect fill="url(#m)"/>',
+        ):
+            with self.subTest(content=content), self.assertRaises(ValidationError):
+                parse_drawing(drawing(content))
+
+    def test_library_preflight(self):
+        from ..utils.audit_library import audit_library
+
+        self.plan.file = drawing("<flowPara>Width</flowPara>")
+        original = self.plan.file
+        count, issues = audit_library(self.env)
+        self.assertGreaterEqual(count, 1)
+        self.assertNotIn(self.plan.id, [row[0] for row in issues])
+        self.assertEqual(original, self.plan.file)
+
+    def test_svg2_frames_and_positioned_fallback(self):
+        self.plan.file = base64.b64encode(b"""<svg xmlns="http://www.w3.org/2000/svg"
+          width="160" height="80">
+          <defs><rect id="box" x="30" y="12" width="100" height="45"/></defs>
+          <text style="shape-inside:url(#box)">Panel</text>
+          <text style="shape-inside:url(#box)"><tspan x="38" y="45">X</tspan></text>
+        </svg>""")
+        (result,) = self.line._get_evaluated_blueprint()
+        svg = etree.fromstring(result["markup"].encode())
+        self.assertEqual(svg[1].get("x"), "30")
+        self.assertEqual(svg[1].get("dy"), "1em")
+        self.assertIsNone(svg[2].get("dy"))
+        self.assertEqual(svg[2][0].get("y"), "45")
