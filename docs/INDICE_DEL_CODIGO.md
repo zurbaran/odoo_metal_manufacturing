@@ -95,7 +95,7 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `product_configurator_attribute_price/models/__init__.py` | Registro de modelos del módulo: importa cada archivo de models/ para que Odoo cargue sus clases. |
 | `product_configurator_attribute_price/models/product_custom_attribute_value.py` | Módulo: product_custom_attribute_value |
 | `product_configurator_attribute_price/models/product_template_attribute_value.py` | Extensión de product.template.attribute.value: fórmula de precio por valor de atributo y su evaluación segura. |
-| `product_configurator_attribute_price/models/sale_order.py` | Extiende sale.order: al confirmar el pedido vuelve a calcular el precio de las líneas con fórmulas. |
+| `product_configurator_attribute_price/models/sale_order.py` | Valida las fórmulas y las medidas al confirmar el pedido sin sobrescribir los precios manuales. |
 | `product_configurator_attribute_price/models/sale_order_line.py` | Extensión de sale.order.line: precio unitario con fórmulas de atributo y nombre de línea con las medidas. |
 | `product_configurator_attribute_price/pyproject.toml` | Configuración de empaquetado (PEP 517) con la herramienta whool. Odoo no la usa al instalar. |
 | `product_configurator_attribute_price/tests/__init__.py` | Paquete de tests del módulo. Importa los cuatro archivos de test para que Odoo los descubra. |
@@ -104,7 +104,6 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `product_configurator_attribute_price/tests/test_price_formula.py` | Tests de price_formula y de calculate_price_increment, sin crear pedidos. |
 | `product_configurator_attribute_price/tests/test_security.py` | Tests de seguridad: comprueban que no existen ACL propias (el módulo no define security/) y que las fórmulas maliciosas se rechazan. |
 | `product_configurator_attribute_price/utils/__init__.py` | Utilidades del módulo: reexporta el evaluador seguro de fórmulas de metal_formula_engine. |
-| `product_configurator_attribute_price/views/__init__.py` | AVISO: este archivo no se usa. Nada lo importa (el __init__.py raíz solo importa models), |
 | `product_configurator_attribute_price/views/product_template_attribute_value_view.xml` | Vista heredada del formulario de "Valores de atributo de plantilla de producto" |
 | `product_configurator_attribute_price/views/sale_order_line_view.xml` | Vista heredada del formulario de pedido de venta (sale.order). |
 
