@@ -81,7 +81,7 @@
         <field name="model">sale.order.line</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">product_blueprint_manager.report_mrp_blueprint_line</field>
-        <field name="paperformat_id" ref="paperformat_blueprint_reports"/>
+        <field name="paperformat_id" eval="False"/>
         <field name="group_ids" eval="[(6, 0, [ref('group_product_blueprint_user')])]"/>
     </record>
 </odoo>

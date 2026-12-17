@@ -272,3 +272,25 @@ estilos en línea, dimensiones explícitas o viewBox, referencias locales
 y sin imágenes enlazadas, scripts ni hojas de estilo. Límites de 5 MiB,
 8192 píxeles por eje y 24 megapíxeles a 300 ppp.
 La impresión desde fabricación exige una sola línea de venta identificable.
+
+Actualización 19.0.12.3.4
+-------------------------
+Se vuelven a admitir fuentes SVG 1.1 incrustadas y sus glifos en planos
+existentes. No es necesario volver a cargar los archivos. No se descargan
+fuentes externas. CairoSVG usa las fuentes del sistema para el texto del PNG.
+Se conservan los estilos estáticos de clases de dibujo y las referencias
+a fuentes del propio SVG. Se omiten los datos de edición de Inkscape
+(perspective y namedview) en la copia procesada. Se mantiene la precisión
+de las dimensiones físicas hasta que CairoSVG rasteriza el plano.
+
+Actualización 19.0.12.3.5
+-------------------------
+Se admiten selectores agrupados de clases y colores rgb() y rgba() en
+trazos y rellenos de hojas de estilo. Las OF hijas consultan la línea de
+la OF padre y las referencias de venta. Si el componente no se vende
+directamente, se admite una única línea de producto sin anticipos. Las
+referencias contradictorias o ambiguas bloquean la impresión.
+
+La OF usa el formato de papel del informe de planos de venta. Al regenerar
+un plano se reemplazan sus SVG anteriores de la misma línea, incluso si
+ha cambiado de fabricación a compra o viceversa.

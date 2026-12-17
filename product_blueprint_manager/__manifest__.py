@@ -1,6 +1,6 @@
 {
     "name": "Product Blueprint Manager",
-    "version": "19.0.12.3.3",
+    "version": "19.0.12.3.5",
     "category": "Manufacturing",
     "summary": (
         "Gestione planos de productos y genere documentos de forma dinámica. "
@@ -36,7 +36,7 @@
         "reports/purchase_order_report.xml",
         "reports/blueprint_report.xml",
     ],
-    "external_dependencies": {"python": ["cairosvg"]},
+    "external_dependencies": {"python": ["cairosvg", "tinycss2"]},
     "installable": True,
     "application": True,
     "license": "AGPL-3",
