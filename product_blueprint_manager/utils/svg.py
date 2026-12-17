@@ -5,6 +5,7 @@ import math
 import re
 from io import BytesIO
 
+import cairosvg
 import tinycss2
 from tinycss2.color3 import parse_color
 from lxml import etree
@@ -187,6 +188,52 @@ def _pixels(size, fallback):
     return float(match[1]) * _UNITS[match[2]]
 
 
+def _resolve_metadata_text(root):
+    """Preserve text explicitly referenced from metadata before removing it."""
+    ns = f"{{{_SVG}}}"
+    xlink = "{http://www.w3.org/1999/xlink}href"
+    targets = {
+        "#" + n.get("id"): n
+        for meta in root.iter(ns + "metadata")
+        for n in meta.iter()
+        if n.get("id")
+    }
+    remaining = _MAX_BYTES
+    for ref in root.iter(ns + "tref"):
+        source = targets.get(ref.get(xlink, ref.get("href")))
+        if source is not None:
+            value = "".join(source.itertext())
+            remaining -= len(value.encode())
+            if remaining < 0:
+                raise ValidationError(_("SVG exceeds 5 MiB."))
+            ref.tag = ns + "tspan"
+            ref.attrib.pop(xlink, None)
+            ref.attrib.pop("href", None)
+            ref.text = value
+
+
+def render_png(root, data, width, height):
+    """Keep normal scaling unless Cairo cannot measure a flat marker."""
+    options = {"dpi": 300, "output_width": width, "output_height": height}
+    try:
+        return cairosvg.svg2png(bytestring=data, **options)
+    except (TypeError, ZeroDivisionError):
+        # A horizontal or vertical stop has zero area. Supplying the viewport
+        # explicitly avoids division by its bounding box in CairoSVG.
+        changed = False
+        for marker in root.iter(f"{{{_SVG}}}marker"):
+            if marker.get("viewBox") is not None:
+                continue
+            w = marker.get("markerWidth", "3")
+            h = marker.get("markerHeight", "3")
+            if all(re.fullmatch(r"[0-9]+(?:[.][0-9]+)?", v) for v in (w, h)):
+                marker.set("viewBox", f"0 0 {w} {h}")
+                changed = True
+        if not changed:
+            raise
+        return cairosvg.svg2png(bytestring=etree.tostring(root), **options)
+
+
 def parse_drawing(encoded):
     if len(encoded) > 4 * ((_MAX_BYTES + 2) // 3):
         raise ValidationError(_("SVG exceeds 5 MiB."))
@@ -218,6 +265,7 @@ def parse_drawing(encoded):
     height = _pixels(root.get("height"), view[3])
     if not (1 <= width <= 8192 and 1 <= height <= 8192 and width * height <= 24000000):
         raise ValidationError(_("Invalid SVG dimensions or drawing too large."))
+    _resolve_metadata_text(root)
     for node in list(root.iter(*_EDITOR_NODES)):
         node.getparent().remove(node)
     font_ids = {font.get("id") for font in root.iter(f"{{{_SVG}}}font")}

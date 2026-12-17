@@ -156,3 +156,19 @@ class TestInkscapeFlow(TransactionCase):
         self.assertEqual(svg[1].get("dy"), "1em")
         self.assertIsNone(svg[2].get("dy"))
         self.assertEqual(svg[2][0].get("y"), "45")
+
+    def test_text_source_and_flat_marker(self):
+        self.plan.file = base64.b64encode(b"""<svg xmlns="http://www.w3.org/2000/svg"
+          width="160" height="80" xmlns:xlink="http://www.w3.org/1999/xlink">
+          <metadata id="label"><title>Cut</title></metadata>
+          <defs><marker id="stop" orient="auto" style="overflow:visible">
+            <path d="M 0,5 L 0,-5" stroke="black"/>
+          </marker></defs>
+          <text x="5" y="20"><tref xlink:href="#label"/></text>
+          <path d="M 20,40 L 120,40" stroke="black" marker-end="url(#stop)"/>
+        </svg>""")
+        (result,) = self.line._get_evaluated_blueprint()
+        self.assertIn("Cut", result["markup"])
+        self.assertNotIn("<metadata", result["markup"])
+        png = Image.open(BytesIO(base64.b64decode(result["png_base64"])))
+        self.assertGreater(png.getpixel((120, 43))[-1], 0)

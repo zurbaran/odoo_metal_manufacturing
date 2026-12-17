@@ -1,7 +1,6 @@
 import base64
 import logging
 
-import cairosvg  # pyright: ignore[reportMissingImports]
 from lxml import etree
 from markupsafe import Markup
 
@@ -9,7 +8,7 @@ from odoo import _, api, fields, models  # pyright: ignore[reportMissingImports]
 from odoo.exceptions import ValidationError  # pyright: ignore[reportMissingImports]
 
 from ..utils import evaluate_math_expression
-from ..utils.svg import parse_drawing, prepare_flow_text
+from ..utils.svg import parse_drawing, prepare_flow_text, render_png
 
 # ---------------------------------------------------------------------------
 # Extensión de `sale.order.line` para la gestión de planos SVG con fórmulas.
@@ -383,12 +382,7 @@ class SaleOrderLine(models.Model):
             )
 
             # Convertir a PNG (mantengo tu dpi=300 para mejorar nitidez en PDF)
-            png_output = cairosvg.svg2png(
-                bytestring=new_svg_data.encode("utf-8"),
-                dpi=300,
-                output_width=width,
-                output_height=height,
-            )
+            png_output = render_png(root, new_svg_data.encode("utf-8"), width, height)
             png_base64 = base64.b64encode(png_output).decode("utf-8")
 
             _logger.debug(
