@@ -1,9 +1,9 @@
 # Manifiesto del módulo product_configurator_attribute_price.
 # Declara dependencias (sale, product, metal_formula_engine) y las dos vistas XML que se cargan.
-# No carga security/ (ese archivo no existe en el módulo).
+# Utiliza los permisos de los modelos estándar de Odoo.
 {
     "name": "Product Configurator Attribute Price",
-    "version": "19.0.5.4.1",
+    "version": "19.0.5.4.2",
     "category": "Manufacturing",
     "summary": """Configura precios dinámicos con fórmulas en atributos de producto""",
     "author": "Antonio Caballero",
