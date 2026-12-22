@@ -57,7 +57,13 @@ class SaleOrderLine(models.Model):
         line.update({"price_unit": final_price, "technical_price_unit": final_price})
 
     def _price_with_attributes(self, price_so_far, *, confirming=False):
-        """Aplica sobre price_so_far las fórmulas y los incrementos fijos de los atributos de la línea. Con confirming=True, exige que las medidas pendientes estén rellenas."""
+        """Devuelve el precio acumulado sin escribirlo ni redondearlo (BR-PRE-02).
+
+        La base ya incluye los extras nativos. Cada valor personalizado añade
+        su fórmula y solo el extra que no esté en esa combinación. Después
+        se procesan los restantes sin variante y los de variante, en ese orden.
+        En confirmación, una fórmula pendiente de custom_value bloquea la venta.
+        """
         self.ensure_one()
         line = self
         custom_ptavs = line.product_custom_attribute_value_ids.mapped(

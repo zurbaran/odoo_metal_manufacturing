@@ -511,7 +511,8 @@ class SaleOrderLine(models.Model):
     def _get_evaluated_blueprint(self, type_blueprint="manufacturing"):
         """Genera todos los planos evaluados para la línea (por tipo de plano).
 
-        - Limpia adjuntos antiguos de esta línea.
+        - Reemplaza el SVG anterior del mismo plano y línea solo tras generar
+          el nuevo. Conserva los adjuntos de los demás planos (INV-PLA-04).
         - Filtra los blueprints según tipo (fabricación / compra).
         - Aplica condiciones de atributos.
         - Evalúa las fórmulas y genera SVG + PNG.

@@ -96,6 +96,14 @@ class TestAttributePriceComputation(TransactionCase):
 
         self.assertAlmostEqual(line._price_with_attributes(0.12345), 0.12345)
 
+    def test_confirmation_keeps_negotiated_price(self):
+        """INV-PRE-03. Una fórmula válida no sustituye el precio pactado."""
+        line = self._create_priced_line()
+        line.price_unit = 777.0
+        self.order.action_confirm()
+        self.assertEqual(self.order.state, "sale")
+        self.assertEqual(line.price_unit, 777.0)
+
     def test_confirmation_rechecks_invalid_formula(self):
         """Una fórmula que divide por cero debe impedir confirmar el pedido."""
         self._create_priced_line()

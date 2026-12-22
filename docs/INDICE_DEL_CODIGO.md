@@ -2,7 +2,11 @@
 
 Repositorio `odoo_metal_manufacturing` (módulos de Odoo 19 CE para fabricación de mamparas y carpintería de aluminio).
 
-Cada descripción es la primera línea del docstring o de la cabecera de comentarios de ese archivo. Para el detalle línea a línea, abre el archivo: el código ya tiene docstrings y comentarios.
+Este mapa resume archivos técnicos. Para saber qué comportamientos conservar y qué pruebas los ejercitan, abre la [trazabilidad](TRACEABILITY.md). Las versiones y las dependencias se extraen de los [manifiestos](DEPENDENCIES.md).
+
+El índice incluye Python, XML, CSV y JavaScript de módulos y herramientas.
+Las guías se enlazan desde el [README](../README.md). Iconos, cachés y páginas
+generadas de descripción quedan fuera del inventario de código.
 
 ## Raíz del repositorio
 
@@ -13,10 +17,16 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `.pylintrc` | Configuración de pylint para el repositorio (estilo y reglas de Odoo con el plugin pylint_odoo). |
 | `.pylintrc-mandatory` | Configuración de pylint que se ejecuta obligatoriamente en CI (workflow quality.yml). |
 | `.ruff.toml` | Configuración de ruff (linter y formateador) para todo el repositorio. |
-| `DELETION_REVIEW_19.md` | Documentación del proyecto (no modificada) |
+| `DELETION_REVIEW_19.md` | Revisión histórica de retiradas de código. |
 | `LICENSE` | Texto de licencia (no modificado) |
-| `MIGRATION_AUDIT_19.md` | Documentación del proyecto (no modificada) |
-| `README.md` | Documentación del proyecto (no modificada) |
+| `MIGRATION_AUDIT_19.md` | Auditoría histórica de la migración. |
+| `README.md` | Punto de entrada, instalación e índice de guías. |
+| `AGENTS.md` | Procedimiento para los agentes que modifiquen la rama. |
+| `CONTRIBUTING.md` | Preparación, pruebas y revisión de cambios. |
+| `SECURITY.md` | Límites de confianza y comunicación privada de incidencias. |
+| `CHANGELOG.md` | Cambios relevantes y compatibilidad. |
+| `tools/check_docs.py` | Inventario de manifiestos, enlaces y símbolos de trazabilidad. |
+| `tools/test_formula_engine.py` | Pruebas del motor sin Odoo. |
 | `eslint.config.cjs` | Configuración de ESLint para el JavaScript del repositorio (modo script, ES2024, globales de Odoo). |
 
 ### Flujos de CI (`.github/workflows`)
@@ -42,7 +52,7 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 |---|---|
 | `product_blueprint_manager/__init__.py` | Paquete raíz de product_blueprint_manager. |
 | `product_blueprint_manager/__manifest__.py` | Manifiesto de product_blueprint_manager: describe el módulo a Odoo. |
-| `product_blueprint_manager/data/blueprint_report_data.xml` | Archivo: data/blueprint_report_data.xml |
+| `product_blueprint_manager/data/blueprint_report_data.xml` | Registra informes de venta, compra y OF y acciones de configuración. |
 | `product_blueprint_manager/models/__init__.py` | Registro de modelos del módulo. Importar aquí cada archivo de models/ |
 | `product_blueprint_manager/models/ir_actions_report.py` | Extensión de ``ir.actions.report`` para los informes de planos. |
 | `product_blueprint_manager/models/mrp_production.py` | Extensión de ``mrp.production`` (orden de fabricación, OF) para planos. |
@@ -53,12 +63,13 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `product_blueprint_manager/models/product_template.py` | Extensión de ``product.template`` (plantilla de producto) para planos. |
 | `product_blueprint_manager/models/sale_order.py` | Extensión de sale.order para imprimir los planos de fabricación y de compra desde el pedido. |
 | `product_blueprint_manager/models/sale_order_line.py` | Planos SVG evaluados para las líneas de pedido de venta. |
-| `product_blueprint_manager/pyproject.toml` | Configuración de empaquetado (PEP 517). Odoo no la usa al instalar el módulo; |
+| `product_blueprint_manager/pyproject.toml` | Configuración de empaquetado PEP 517. |
 | `product_blueprint_manager/reports/purchase_order_report.xml` | Planos de compra por línea del pedido de venta. |
-| `product_blueprint_manager/reports/report_paperformat.xml` | Archivo: reports/report_paperformat.xml |
+| `product_blueprint_manager/reports/report_paperformat.xml` | Declara el formato A4 vertical, márgenes y resolución de los planos. |
 | `product_blueprint_manager/reports/sale_order_report.xml` | Planos de fabricación desde el pedido o una orden de fabricación. |
-| `product_blueprint_manager/security/product_blueprint_security.xml` | Archivo: security/product_blueprint_security.xml |
-| `product_blueprint_manager/tests/__init__.py` | Índice de pruebas automáticas del módulo. Odoo ejecuta los test_* que |
+| `product_blueprint_manager/security/ir.model.access.csv` | Acceso de lectura para usuarios de planos y completo para gestores. |
+| `product_blueprint_manager/security/product_blueprint_security.xml` | Define grupos, privilegios y reglas de compañía para planos y fórmulas. |
+| `product_blueprint_manager/tests/__init__.py` | Registra las suites de planos, condiciones, permisos e informes. |
 | `product_blueprint_manager/tests/test_blueprint_filtering.py` | Tests del filtrado de planos según atributos y tipo de blueprint. |
 | `product_blueprint_manager/tests/test_blueprint_filters_and_types.py` | Pruebas de filtrado de planos por atributo y tipo (fabricación/compra). |
 | `product_blueprint_manager/tests/test_blueprint_formula_evaluation.py` | Tests de evaluación segura de fórmulas de planos (expresiones válidas e inválidas). |
@@ -69,17 +80,17 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `product_blueprint_manager/tests/test_product_blueprint_models.py` | Pruebas de los modelos de planos: extracción de fórmulas al crear. |
 | `product_blueprint_manager/tests/test_sale_order_report_addresses.py` | Tests de los bloques de dirección del informe de planos del pedido (Odoo 19). |
 | `product_blueprint_manager/tests/test_security.py` | Pruebas de seguridad: grupos, permisos de modelo, menús y evaluación de fórmulas. |
-| `product_blueprint_manager/utils/__init__.py` | Utilidades del módulo. Reexporta el evaluador de fórmulas del módulo |
+| `product_blueprint_manager/utils/__init__.py` | Reexporta el evaluador compartido de metal_formula_engine. |
 | `product_blueprint_manager/utils/audit_library.py` | Revisión de solo lectura de todos los planos de la biblioteca. |
 | `product_blueprint_manager/utils/svg.py` | Perfil SVG estático para planos técnicos, renderizado a 300 ppp. |
-| `product_blueprint_manager/views/menu.xml` | Archivo: views/menu.xml |
-| `product_blueprint_manager/views/mrp_production.xml` | Archivo: views/mrp_production.xml |
-| `product_blueprint_manager/views/product_blueprint_condition_views.xml` | Archivo: views/product_blueprint_condition_views.xml |
-| `product_blueprint_manager/views/product_blueprint_formula_views.xml` | Archivo: views/product_blueprint_formula_views.xml |
-| `product_blueprint_manager/views/product_blueprint_views.xml` | Archivo: views/product_blueprint_views.xml |
-| `product_blueprint_manager/views/product_views.xml` | Archivo: views/product_views.xml |
-| `product_blueprint_manager/views/sale_order_views.xml` | Archivo: views/sale_order_views.xml |
-| `product_blueprint_manager/views/security_views.xml` | Archivo: views/security_views.xml |
+| `product_blueprint_manager/views/menu.xml` | Menú de gestión de planos y fórmulas reservado al grupo gestor. |
+| `product_blueprint_manager/views/mrp_production.xml` | Añade el botón de impresión a la cabecera de la OF. |
+| `product_blueprint_manager/views/product_blueprint_condition_views.xml` | Lista, formulario y acción para condiciones de atributos. |
+| `product_blueprint_manager/views/product_blueprint_formula_views.xml` | Vincula la lista de fórmulas a la acción del menú. |
+| `product_blueprint_manager/views/product_blueprint_views.xml` | Vincula la lista de planos a la acción del menú. |
+| `product_blueprint_manager/views/product_views.xml` | Añade planos, condiciones y fórmulas a la ficha de producto. |
+| `product_blueprint_manager/views/sale_order_views.xml` | Añade botones de planos de fabricación y compra al pedido de venta. |
+| `product_blueprint_manager/views/security_views.xml` | Restringe pestañas y botones de impresión según el grupo. |
 
 ## Módulo `product_configurator_attribute_price`
 
@@ -88,7 +99,7 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `product_configurator_attribute_price/__init__.py` | Paquete raíz de product_configurator_attribute_price. Solo importa el subpaquete models (que registra los modelos en Odoo). |
 | `product_configurator_attribute_price/__manifest__.py` | Manifiesto del módulo product_configurator_attribute_price. |
 | `product_configurator_attribute_price/models/__init__.py` | Registro de modelos del módulo: importa cada archivo de models/ para que Odoo cargue sus clases. |
-| `product_configurator_attribute_price/models/product_custom_attribute_value.py` | Módulo: product_custom_attribute_value |
+| `product_configurator_attribute_price/models/product_custom_attribute_value.py` | Herencia de valores personalizados sin campos ni cálculos adicionales. |
 | `product_configurator_attribute_price/models/product_template_attribute_value.py` | Extensión de product.template.attribute.value: fórmula de precio por valor de atributo y su evaluación segura. |
 | `product_configurator_attribute_price/models/sale_order.py` | Valida las fórmulas y las medidas al confirmar el pedido sin sobrescribir los precios manuales. |
 | `product_configurator_attribute_price/models/sale_order_line.py` | Extensión de sale.order.line: precio unitario con fórmulas de atributo y nombre de línea con las medidas. |
@@ -124,9 +135,10 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 
 | Archivo | Descripción |
 |---|---|
-| `account_reconcile_n43_beneficiary/.gitignore` | .py[cod] |
+| `account_reconcile_n43_beneficiary/.gitignore` | Excluye la caché de Python. |
+| `account_reconcile_n43_beneficiary/i18n/es.po` | Traducción española del módulo bancario. |
 | `account_reconcile_n43_beneficiary/__init__.py` | Paquete account_reconcile_n43_beneficiary: resuelve el beneficiario de transferencias salientes N43 con mapeos de OCA. |
-| `account_reconcile_n43_beneficiary/__manifest__.py` | Copyright 2026 Camarbax |
+| `account_reconcile_n43_beneficiary/__manifest__.py` | Declara dependencias OCA, vistas de diario y reglas y hook de instalación. |
 | `account_reconcile_n43_beneficiary/hooks.py` | Ganchos de instalación y migración de la conciliación N43: convierten las reglas de 18.0 y conservan el comportamiento de 19.0. |
 | `account_reconcile_n43_beneficiary/migrations/19.0.1.1.0/post-migration.py` | Migración a 19.0.1.1.0: reaplica los ganchos de reglas N43 (18.0 y 19.0). |
 | `account_reconcile_n43_beneficiary/models/__init__.py` | Índice de modelos extendidos de la conciliación N43. |
@@ -165,7 +177,7 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `auto_journal_by_company/__init__.py` | Paquete auto_journal_by_company: mantiene un diario de factura compatible al cambiar de compañía. |
 | `auto_journal_by_company/__manifest__.py` | Depende solo de account (contabilidad). Sin vistas ni datos. |
 | `auto_journal_by_company/models/__init__.py` | Índice de modelos del módulo. |
-| `auto_journal_by_company/models/account_move.py` | Extensión de account.move: asigna un diario compatible con la compañía al crear o cambiar una factura. |
+| `auto_journal_by_company/models/account_move.py` | Extensión de account.move: asigna un diario compatible con la compañía al cambiar compañía o tipo en el formulario. La creación se delega en Odoo. |
 | `auto_journal_by_company/pyproject.toml` | Configuración de empaquetado del módulo (PEP 517/518). |
 | `auto_journal_by_company/tests/__init__.py` | Paquete de tests de auto_journal_by_company. |
 | `auto_journal_by_company/tests/test_auto_journal.py` | Tests de selección automática del diario por compañía (Odoo 19). |
@@ -184,10 +196,10 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `ui_template_enhancements/tests/test_templates.py` | Tests de las plantillas y formatos de informes de ui_template_enhancements. |
 | `ui_template_enhancements/views/brand_promotion_message.xml` | Vista heredada de web.brand_promotion_message (pie de los correos y páginas de Odoo). |
 | `ui_template_enhancements/views/digest_disable_mobile.xml` | Vista heredada de digest.digest_section_mobile: oculta la sección de promoción de Odoo Mobile |
-| `ui_template_enhancements/views/digest_mail_main.xml` | Módulo: ui_template_enhancements |
+| `ui_template_enhancements/views/digest_mail_main.xml` | Personaliza el correo de resumen. |
 | `ui_template_enhancements/views/hr_expense_template_register_no_user.xml` | Template heredada de hr_expense.hr_expense_template_register_no_user |
 | `ui_template_enhancements/views/invoice_report_custom.xml` | Vista heredada de account.report_invoice_document (factura de cliente). |
-| `ui_template_enhancements/views/login_layout.xml` | Archivo: ui_template_enhancements/views/login_layout.xml |
+| `ui_template_enhancements/views/login_layout.xml` | Adapta la plantilla de acceso web. |
 | `ui_template_enhancements/views/mail_notification_layout.xml` | Vista heredada de mail.mail_notification_layout: sustituye el pie con enlace a odoo.com |
 | `ui_template_enhancements/views/mail_notification_light.xml` | Vista heredada de mail.mail_notification_light: sustituye la fila con enlace a odoo.com |
 | `ui_template_enhancements/views/portal_record_sidebar.xml` | Template: rm_poweredby__portal_record_sidebar |
@@ -206,7 +218,7 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `web_binary_boe_download_fix/validation/boe_native_check/__init__.py` | Paquete del módulo de validación nativa de BOE (sin lógica propia; sus pruebas están en tests/). |
 | `web_binary_boe_download_fix/validation/boe_native_check/__manifest__.py` | Depende del modelo 130 (IRPF trimestral) para generar un fichero real y descargarlo. |
 | `web_binary_boe_download_fix/validation/boe_native_check/tests/__init__.py` | Paquete de pruebas: importa test_actual_boe (exportación real del modelo 130). |
-| `web_binary_boe_download_fix/validation/boe_native_check/tests/browser_actual_boe.js` | global odoo */ |
+| `web_binary_boe_download_fix/validation/boe_native_check/tests/browser_actual_boe.js` | Comprobación de la descarga BOE nativa desde el navegador. |
 | `web_binary_boe_download_fix/validation/boe_native_check/tests/test_actual_boe.py` | Prueba end-to-end de la exportación BOE del modelo 130 con la descarga nativa de Odoo (sin el módulo de parche instalado). |
 | `web_binary_boe_download_fix/validation/boe_regression/__init__.py` | Binary downloads use the native Odoo field; no business imports are needed. |
 | `web_binary_boe_download_fix/validation/boe_regression/__manifest__.py` | Dependencias para la prueba de regresión: web (descarga) y l10n_es_aeat (exportación BOE). |

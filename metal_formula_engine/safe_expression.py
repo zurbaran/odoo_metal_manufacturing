@@ -219,6 +219,11 @@ def evaluate_math_expression(expression, variables):
     lo convierte en AST, comprueba que el árbol no tenga demasiados nodos
     y lo calcula con ``_MathExpressionEvaluator``.
 
+    Devuelve un número o booleano, sin conversión de unidades. Una expresión
+    no admitida puede producir ValueError. Los errores sintácticos, de tipos
+    y aritméticos llegan al consumidor, que decide cómo presentarlos.
+    Véanse BR-MOT-01 e INV-MOT-02.
+
     Ejemplo: ``evaluate_math_expression("ancho * 2", {"ancho": 1.5})`` → ``3.0``.
     """
     if not isinstance(expression, str) or not expression.strip():

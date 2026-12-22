@@ -367,3 +367,8 @@ class TestSalePropagation(TransactionCase):
         self.assertFalse(rules._is_special_height_product(product))
         attr.write({"name": "Height", "mrp_cut_height": True})
         self.assertTrue(rules._is_special_height_product(product))
+        # INV-MRP-03. El atributo por sí solo no activa el corte especial.
+        bom = self.env["mrp.bom"].create(
+            {"product_tmpl_id": template.id, "type": "normal"}
+        )
+        self.assertFalse(rules._is_special_height_cut_bom(product, bom))

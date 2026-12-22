@@ -6,7 +6,7 @@ Este módulo proporciona un conjunto de mejoras visuales, estéticas y de compor
 
 - Mejoras en el diseño de informes PDF como presupuestos y facturas.
 - Personalización de bloques de dirección y contacto en documentos impresos.
-- Visualización opcional de productos complementarios en presupuestos enviados al cliente.
+- Oculta las columnas de impuestos por línea y de unidad secundaria en el presupuesto.
 - Ajustes en la disposición de cabeceras, pies de página y mensajes visuales.
 - Reducción de elementos redundantes o innecesarios para una presentación más clara y profesional.
 - Simplificación del diseño de correos de restablecimiento de contraseña, notificaciones, y portales.
@@ -31,7 +31,7 @@ El módulo incluye ajustes en:
 ## Compatibilidad
 
 - Compatible con Odoo 19.0 Community Edition.
-- No requiere dependencias externas.
+- Requiere `sale_order_secondary_unit` de OCA y los módulos del [manifiesto](__manifest__.py).
 - Puede coexistir con otros módulos que personalicen informes o correos, siempre que no sobrescriban exactamente las mismas vistas.
 
 ## Instalación
@@ -41,13 +41,12 @@ El módulo incluye ajustes en:
 3. Instala el módulo desde la interfaz de Odoo o con:
 
    ```bash
-   odoo-bin -u ui_template_enhancements -d [tu_base_de_datos]
+   odoo-bin -i ui_template_enhancements -d prueba_ui_nueva --stop-after-init
    ```
 
 ## Advertencia
 
 Algunas modificaciones incluidas en este módulo podrían sobrescribir vistas QWeb de módulos nativos. Se recomienda revisar conflictos si otros módulos también personalizan plantillas similares.
-Licencia
 
 ## Licencia
 

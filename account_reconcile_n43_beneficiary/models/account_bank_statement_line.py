@@ -122,7 +122,11 @@ class AccountBankStatementLine(models.Model):
         return partners if len(partners) == 1 else self.env["res.partner"]
 
     def _n43_resolved_partner(self, models=None):
-        """Never replace an identified non-holder with a beneficiary guess."""
+        """Resolve a holder only when the beneficiary is unambiguous (INV-N43-02).
+
+        Return a partner recordset, possibly empty. In particular, ambiguity
+        must clear the holder rather than select the first mapping by order.
+        """
         self.ensure_one()
         partner = self.partner_id
         # No es transferencia saliente: se devuelve el socio actual.

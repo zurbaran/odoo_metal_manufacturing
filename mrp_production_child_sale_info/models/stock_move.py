@@ -25,7 +25,12 @@ class StockMove(models.Model):
 
 
     def _adjust_procure_method(self, picking_type_code=False):
-        """Para componentes de altura a medida, fuerza fabricación bajo pedido ligada a su propia línea de venta; lanza UserError si falta algún requisito (línea de venta, ruta, regla o LdM)."""
+        """Activa MTO solo para cortes que reconoce la LdM inicial (BR-MRP-03).
+
+        Sin marcador se conserva el resultado de super(). Una vez reconocido
+        el corte, se exige línea de venta, ruta activa, regla de fabricación
+        directa y una LdM de suministro compatible. Un fallo lanza UserError.
+        """
         result = super()._adjust_procure_method(
             picking_type_code=picking_type_code
         )
