@@ -72,6 +72,23 @@ def check_links():
                 yield f"{href}: símbolo ausente {label}"
 
 
+def check_index():
+    """Detecta código nuevo sin descripción y rutas retiradas del proyecto."""
+    page = (DOCS / "INDICE_DEL_CODIGO.md").read_text(encoding="utf-8")
+    indexed = set(re.findall(r"^\|\s*`([^`]+)`\s*\|", page, re.M))
+    for name in sorted(indexed):
+        if not (ROOT / name).is_file():
+            yield f"Ruta obsoleta en el índice: {name}"
+    folders = [p.parent for p in ROOT.glob("*/__manifest__.py")]
+    for folder in [*folders, ROOT / "tools"]:
+        for path in sorted(folder.rglob("*")):
+            if path.suffix not in {".py", ".xml", ".csv", ".js"} or not path.is_file():
+                continue
+            name = path.relative_to(ROOT).as_posix()
+            if name not in indexed:
+                yield f"Falta describir {name} en INDICE_DEL_CODIGO.md"
+
+
 def check_matrix():
     """Cada ficha asocia regla, invariante, código y prueba o brecha."""
     text = MATRIX.read_text(encoding="utf-8")
@@ -102,7 +119,7 @@ def main():
     expected = inventory()
     if args.write:
         CATALOG.write_text(expected, encoding="utf-8")
-    errors = [*check_links(), *check_matrix()]
+    errors = [*check_links(), *check_index(), *check_matrix()]
     if not CATALOG.exists() or CATALOG.read_text(encoding="utf-8") != expected:
         errors.append("Regenerar el inventario con python3 tools/check_docs.py --write")
     if errors:

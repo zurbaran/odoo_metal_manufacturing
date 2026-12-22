@@ -14,7 +14,7 @@ esta rama usa una base 19.0. Evalúa cada adaptación a otra versión aparte.
    no sean evidentes. Usa tipos cuando el contrato sea conocido. En ORM
    distingue modelo, registro único y conjunto de registros.
 3. Actualiza el README de uso, la [matriz](docs/TRACEABILITY.md) y el
-   [índice técnico](docs/INDICE_DEL_CODIGO.md) si cambia una responsabilidad.
+   [índice técnico](docs/INDICE_DEL_CODIGO.md) si cambia una responsabilidad o se crea, mueve o retira un archivo técnico.
    Para una capacidad nueva, copia una ficha de su módulo y asigna un ID
    libre. Enlaza cada símbolo Python por su nombre exacto al archivo que lo
    define. Si falta prueba, usa la línea `- Brecha documentada:` seguida de

@@ -13,6 +13,8 @@ git diff --check
 
 El primer comando comprueba el catálogo de manifiestos, destinos de enlaces
 Markdown locales en las guías, IDs de fichas y símbolos Python enlazados.
+También detecta rutas obsoletas en el índice y archivos Python, XML, CSV
+y JavaScript nuevos sin descripción dentro de módulos o herramientas.
 `python3 tools/check_docs.py --write` regenera solo [dependencias](DEPENDENCIES.md).
 La suite independiente cubre el motor compartido. Ninguno de estos pasos carga
 el registro de Odoo.

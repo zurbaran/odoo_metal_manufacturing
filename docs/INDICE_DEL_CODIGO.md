@@ -4,6 +4,10 @@ Repositorio `odoo_metal_manufacturing` (módulos de Odoo 19 CE para fabricación
 
 Este mapa resume archivos técnicos. Para saber qué comportamientos conservar y qué pruebas los ejercitan, abre la [trazabilidad](TRACEABILITY.md). Las versiones y las dependencias se extraen de los [manifiestos](DEPENDENCIES.md).
 
+El índice incluye Python, XML, CSV y JavaScript de módulos y herramientas.
+Las guías se enlazan desde el [README](../README.md). Iconos, cachés y páginas
+generadas de descripción quedan fuera del inventario de código.
+
 ## Raíz del repositorio
 
 | Archivo | Descripción |
@@ -48,7 +52,7 @@ Este mapa resume archivos técnicos. Para saber qué comportamientos conservar y
 |---|---|
 | `product_blueprint_manager/__init__.py` | Paquete raíz de product_blueprint_manager. |
 | `product_blueprint_manager/__manifest__.py` | Manifiesto de product_blueprint_manager: describe el módulo a Odoo. |
-| `product_blueprint_manager/data/blueprint_report_data.xml` | Archivo: data/blueprint_report_data.xml |
+| `product_blueprint_manager/data/blueprint_report_data.xml` | Registra informes de venta, compra y OF y acciones de configuración. |
 | `product_blueprint_manager/models/__init__.py` | Registro de modelos del módulo. Importar aquí cada archivo de models/ |
 | `product_blueprint_manager/models/ir_actions_report.py` | Extensión de ``ir.actions.report`` para los informes de planos. |
 | `product_blueprint_manager/models/mrp_production.py` | Extensión de ``mrp.production`` (orden de fabricación, OF) para planos. |
@@ -59,12 +63,13 @@ Este mapa resume archivos técnicos. Para saber qué comportamientos conservar y
 | `product_blueprint_manager/models/product_template.py` | Extensión de ``product.template`` (plantilla de producto) para planos. |
 | `product_blueprint_manager/models/sale_order.py` | Extensión de sale.order para imprimir los planos de fabricación y de compra desde el pedido. |
 | `product_blueprint_manager/models/sale_order_line.py` | Planos SVG evaluados para las líneas de pedido de venta. |
-| `product_blueprint_manager/pyproject.toml` | Configuración de empaquetado (PEP 517). Odoo no la usa al instalar el módulo; |
+| `product_blueprint_manager/pyproject.toml` | Configuración de empaquetado PEP 517. |
 | `product_blueprint_manager/reports/purchase_order_report.xml` | Planos de compra por línea del pedido de venta. |
-| `product_blueprint_manager/reports/report_paperformat.xml` | Archivo: reports/report_paperformat.xml |
+| `product_blueprint_manager/reports/report_paperformat.xml` | Declara el formato A4 vertical, márgenes y resolución de los planos. |
 | `product_blueprint_manager/reports/sale_order_report.xml` | Planos de fabricación desde el pedido o una orden de fabricación. |
-| `product_blueprint_manager/security/product_blueprint_security.xml` | Archivo: security/product_blueprint_security.xml |
-| `product_blueprint_manager/tests/__init__.py` | Índice de pruebas automáticas del módulo. Odoo ejecuta los test_* que |
+| `product_blueprint_manager/security/ir.model.access.csv` | Acceso de lectura para usuarios de planos y completo para gestores. |
+| `product_blueprint_manager/security/product_blueprint_security.xml` | Define grupos, privilegios y reglas de compañía para planos y fórmulas. |
+| `product_blueprint_manager/tests/__init__.py` | Registra las suites de planos, condiciones, permisos e informes. |
 | `product_blueprint_manager/tests/test_blueprint_filtering.py` | Tests del filtrado de planos según atributos y tipo de blueprint. |
 | `product_blueprint_manager/tests/test_blueprint_filters_and_types.py` | Pruebas de filtrado de planos por atributo y tipo (fabricación/compra). |
 | `product_blueprint_manager/tests/test_blueprint_formula_evaluation.py` | Tests de evaluación segura de fórmulas de planos (expresiones válidas e inválidas). |
@@ -75,17 +80,17 @@ Este mapa resume archivos técnicos. Para saber qué comportamientos conservar y
 | `product_blueprint_manager/tests/test_product_blueprint_models.py` | Pruebas de los modelos de planos: extracción de fórmulas al crear. |
 | `product_blueprint_manager/tests/test_sale_order_report_addresses.py` | Tests de los bloques de dirección del informe de planos del pedido (Odoo 19). |
 | `product_blueprint_manager/tests/test_security.py` | Pruebas de seguridad: grupos, permisos de modelo, menús y evaluación de fórmulas. |
-| `product_blueprint_manager/utils/__init__.py` | Utilidades del módulo. Reexporta el evaluador de fórmulas del módulo |
+| `product_blueprint_manager/utils/__init__.py` | Reexporta el evaluador compartido de metal_formula_engine. |
 | `product_blueprint_manager/utils/audit_library.py` | Revisión de solo lectura de todos los planos de la biblioteca. |
 | `product_blueprint_manager/utils/svg.py` | Perfil SVG estático para planos técnicos, renderizado a 300 ppp. |
-| `product_blueprint_manager/views/menu.xml` | Archivo: views/menu.xml |
-| `product_blueprint_manager/views/mrp_production.xml` | Archivo: views/mrp_production.xml |
-| `product_blueprint_manager/views/product_blueprint_condition_views.xml` | Archivo: views/product_blueprint_condition_views.xml |
-| `product_blueprint_manager/views/product_blueprint_formula_views.xml` | Archivo: views/product_blueprint_formula_views.xml |
-| `product_blueprint_manager/views/product_blueprint_views.xml` | Archivo: views/product_blueprint_views.xml |
-| `product_blueprint_manager/views/product_views.xml` | Archivo: views/product_views.xml |
-| `product_blueprint_manager/views/sale_order_views.xml` | Archivo: views/sale_order_views.xml |
-| `product_blueprint_manager/views/security_views.xml` | Archivo: views/security_views.xml |
+| `product_blueprint_manager/views/menu.xml` | Menú de gestión de planos y fórmulas reservado al grupo gestor. |
+| `product_blueprint_manager/views/mrp_production.xml` | Añade el botón de impresión a la cabecera de la OF. |
+| `product_blueprint_manager/views/product_blueprint_condition_views.xml` | Lista, formulario y acción para condiciones de atributos. |
+| `product_blueprint_manager/views/product_blueprint_formula_views.xml` | Vincula la lista de fórmulas a la acción del menú. |
+| `product_blueprint_manager/views/product_blueprint_views.xml` | Vincula la lista de planos a la acción del menú. |
+| `product_blueprint_manager/views/product_views.xml` | Añade planos, condiciones y fórmulas a la ficha de producto. |
+| `product_blueprint_manager/views/sale_order_views.xml` | Añade botones de planos de fabricación y compra al pedido de venta. |
+| `product_blueprint_manager/views/security_views.xml` | Restringe pestañas y botones de impresión según el grupo. |
 
 ## Módulo `product_configurator_attribute_price`
 
@@ -94,7 +99,7 @@ Este mapa resume archivos técnicos. Para saber qué comportamientos conservar y
 | `product_configurator_attribute_price/__init__.py` | Paquete raíz de product_configurator_attribute_price. Solo importa el subpaquete models (que registra los modelos en Odoo). |
 | `product_configurator_attribute_price/__manifest__.py` | Manifiesto del módulo product_configurator_attribute_price. |
 | `product_configurator_attribute_price/models/__init__.py` | Registro de modelos del módulo: importa cada archivo de models/ para que Odoo cargue sus clases. |
-| `product_configurator_attribute_price/models/product_custom_attribute_value.py` | Módulo: product_custom_attribute_value |
+| `product_configurator_attribute_price/models/product_custom_attribute_value.py` | Herencia de valores personalizados sin campos ni cálculos adicionales. |
 | `product_configurator_attribute_price/models/product_template_attribute_value.py` | Extensión de product.template.attribute.value: fórmula de precio por valor de atributo y su evaluación segura. |
 | `product_configurator_attribute_price/models/sale_order.py` | Valida las fórmulas y las medidas al confirmar el pedido sin sobrescribir los precios manuales. |
 | `product_configurator_attribute_price/models/sale_order_line.py` | Extensión de sale.order.line: precio unitario con fórmulas de atributo y nombre de línea con las medidas. |
@@ -130,9 +135,10 @@ Este mapa resume archivos técnicos. Para saber qué comportamientos conservar y
 
 | Archivo | Descripción |
 |---|---|
-| `account_reconcile_n43_beneficiary/.gitignore` | .py[cod] |
+| `account_reconcile_n43_beneficiary/.gitignore` | Excluye la caché de Python. |
+| `account_reconcile_n43_beneficiary/i18n/es.po` | Traducción española del módulo bancario. |
 | `account_reconcile_n43_beneficiary/__init__.py` | Paquete account_reconcile_n43_beneficiary: resuelve el beneficiario de transferencias salientes N43 con mapeos de OCA. |
-| `account_reconcile_n43_beneficiary/__manifest__.py` | Copyright 2026 Camarbax |
+| `account_reconcile_n43_beneficiary/__manifest__.py` | Declara dependencias OCA, vistas de diario y reglas y hook de instalación. |
 | `account_reconcile_n43_beneficiary/hooks.py` | Ganchos de instalación y migración de la conciliación N43: convierten las reglas de 18.0 y conservan el comportamiento de 19.0. |
 | `account_reconcile_n43_beneficiary/migrations/19.0.1.1.0/post-migration.py` | Migración a 19.0.1.1.0: reaplica los ganchos de reglas N43 (18.0 y 19.0). |
 | `account_reconcile_n43_beneficiary/models/__init__.py` | Índice de modelos extendidos de la conciliación N43. |
