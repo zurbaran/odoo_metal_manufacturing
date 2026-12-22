@@ -8,7 +8,11 @@ class IrActionsReport(models.Model):
 
     @api.model
     def _ute_apply_compact_external_paperformat(self):
-        """Apply the compact paper format to installed address-bearing reports."""
+        """Apply the compact format to reports present at XML load time.
+
+        Missing optional XML IDs are skipped. Installing another report
+        later does not replay this write automatically (BR-UI-02).
+        """
         # Formato de papel creado en views/report_paperformat.xml.
         paperformat = self.env.ref(
             "ui_template_enhancements.paperformat_ute_external_compact"

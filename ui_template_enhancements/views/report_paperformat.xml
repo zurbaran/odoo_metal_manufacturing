@@ -6,10 +6,10 @@
       La cabecera contiene únicamente logo/lema.
       Los datos de empresa y destinatario están en el cuerpo del documento.
 
-      margin_top=45:
+      margin_top=34:
       - reserva la zona superior para la cabecera.
 
-      header_spacing=40:
+      header_spacing=29:
       - mantiene logo/lema suficientemente arriba;
       - evita que la cabecera invada las direcciones;
       - es menor que los 52 mm estándar de Odoo para aprovechar mejor

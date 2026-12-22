@@ -7,7 +7,11 @@ class SaleOrder(models.Model):
     _inherit = "sale.order"
 
     def action_confirm(self):
-        """Recalcula el precio de cada línea que tenga atributos con fórmula, y después confirma el pedido de forma nativa."""
+        """Valida las fórmulas antes de delegar la confirmación (INV-PRE-03).
+
+        El resultado se descarta para conservar el precio negociado. Si falta
+        una medida requerida o la expresión falla, se propaga ValidationError.
+        """
         # Revalidate existing quotations even if a manual price skips recomputation.
         for record in self.order_line:
             if record.display_type or record.is_downpayment or not record.product_id:

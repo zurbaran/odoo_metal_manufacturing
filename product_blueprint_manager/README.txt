@@ -23,13 +23,11 @@ Características principales
 * Definir fórmulas dinámicas vinculadas a elementos del SVG.
 * Evaluar las fórmulas usando atributos estándar, ``no_variant`` y
   personalizados de la línea de venta.
-* Generar automáticamente planos personalizados como adjuntos SVG y PNG
-  asociados a la línea de pedido de venta.
+* Guardar el SVG evaluado como adjunto de la línea de venta y generar
+  el PNG para el informe. El plano de compra también parte de la venta.
 * Soportar tipos de plano para orden de fabricación y orden de compra.
 * Aplicar condiciones opcionales basadas en atributos del producto para
   determinar qué plano se genera.
-* Renderizar directamente el SVG evaluado en QWeb mediante ``t-raw`` o
-  convertirlo a PNG mediante CairoSVG para mejorar la compatibilidad en PDF.
 * Conservar el estilo visual original, incluyendo ``font-size``, ``fill`` y
   ``transform``, con posibilidad de sobrescribir color y tamaño de fuente en la
   configuración de la fórmula.
@@ -64,13 +62,12 @@ Módulos de Odoo necesarios
 * ``product``
 * ``sale``
 * ``sale_management``
+* ``sale_mrp``
+* ``metal_formula_engine``
 
-Módulo adicional requerido
---------------------------
-
-* ``product_configurator_attribute_price``: permite definir atributos
-  personalizados, como ``mmAncho`` o ``mmAltura``, y capturarlos en la línea
-  del pedido para usarlos como variables en las fórmulas del plano.
+El manifiesto también requiere CairoSVG y tinycss2 en Python.
+``product_configurator_attribute_price`` es opcional. Los dos módulos
+comparten el evaluador y leen los atributos de la línea de venta.
 
 Requisitos del archivo SVG
 ==========================
@@ -148,14 +145,11 @@ En cada línea del pedido de venta, al generar el informe:
 3. Se localizan los nodos con ``class="odoo-formula"`` en el SVG.
 4. Cada nodo de fórmula se sustituye por un nodo ``<text>`` limpio con el
    resultado evaluado, la posición correcta y el estilo heredado o configurado.
-5. Si alguna fórmula no se puede evaluar, el nodo se marca con una clase
-   especial y se añade un símbolo de aviso ``(!)`` en rojo cerca de la
-   posición.
-6. El SVG resultante se guarda como adjunto en ``ir.attachment`` y se genera,
-   además, una versión PNG mediante CairoSVG.
-7. El informe QWeb, ya sea de presupuesto, orden de fabricación o plano de
-   compra, incluye el plano evaluado como SVG inline o como imagen PNG según la
-   plantilla.
+5. Una cota ausente o inválida bloquea la generación. Las cotas válidas
+   se muestran como enteros mediante ``round(float(value))``.
+6. Se crea el adjunto SVG y se genera el PNG mediante CairoSVG.
+7. Las plantillas QWeb de venta y compra muestran el PNG. Al regenerar,
+   se eliminan solo los SVG generados previamente para ese plano y línea.
 
 Flujo de trabajo completo
 =========================
@@ -201,15 +195,12 @@ Las fórmulas se evalúan en un entorno restringido:
 
 * Solo se permiten operadores y funciones matemáticas, por ejemplo ``+``,
   ``-``, ``*``, ``/``, ``//``, ``math.ceil`` o ``math.floor``.
-* Se usa ``ast.parse`` y un entorno sin ``__builtins__`` para evitar
-  ejecuciones arbitrarias.
-* Los valores solo provienen de atributos configurados en la línea de pedido.
+* El motor recorre el árbol de ``ast.parse`` con una lista explícita de
+  operaciones admitidas. Las variables proceden de los atributos de la línea.
 
-En caso de error en la evaluación:
-
-* El módulo registra un log detallado.
-* El nodo correspondiente en el SVG se marca visualmente para facilitar la
-  depuración.
+Una fórmula rechazada devuelve ``Error`` al generador. Cuando un nodo
+requiere esa cota, se lanza ``ValidationError``. Revisar la línea y el
+plano indicados antes de imprimir de nuevo.
 
 Estructura del módulo
 =====================
@@ -225,7 +216,7 @@ Estructura del módulo
     ├── views/
     │   ├── product_blueprint_views.xml
     │   └── ...
-    ├── report/
+    ├── reports/
     │   ├── sale_order_report.xml
     │   └── purchase_order_report.xml
     └── static/

@@ -8,7 +8,11 @@ class MrpProduction(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Tras crear las OF, copia la orden de venta a las referencias de cada OF que tenga línea de venta."""
+        """Enlaza la venta en las referencias que devolvió Odoo (INV-MRP-01).
+
+        Una referencia puede representar varias ventas. Command.link conserva
+        las anteriores incluso en altas por lotes con referencias explícitas.
+        """
         # Crea las OF con el comportamiento nativo.
         productions = super().create(vals_list)
         for production in productions:

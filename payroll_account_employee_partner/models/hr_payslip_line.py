@@ -13,11 +13,10 @@ class HrPayslipLine(models.Model):
     def _get_partner_id(self, credit_account):
         """Use the current payslip employee for salary-related entries.
 
-        Scope:
-          - Credit entries to employee remuneration accounts 465*
-          - Debit entries to taxable salary accounts 640*
-
-        Other accounts retain the standard OCA behavior.
+        Apply the payslip company's mapping (BR-NOM-01). Exact authority
+        credits require a contribution register. Employee payable credits
+        and taxable salary debits use prefixes and require a contact.
+        Delegate unrelated accounts to OCA.
         """
         self.ensure_one()
 

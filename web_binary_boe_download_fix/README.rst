@@ -17,7 +17,7 @@ Odoo/OCA y el flujo de descarga sin el parche en una copia. No se da por
 resuelto el fallo de instalaciones antiguas o personalizadas sin comprobarlas.
 
 La generación del archivo corresponde a OCA; la descarga del campo binario
-la realiza Odoo mediante POST a /web/content. Tu parche fuerza una URL GET
+la realiza Odoo mediante POST a /web/content. El parche histórico forzaba una URL GET
 para el modelo l10n.es.aeat.report.export_to_boe y el campo data. Ese GET es
 válido; no hay evidencia de que el parche estuviese roto por usarlo.
 

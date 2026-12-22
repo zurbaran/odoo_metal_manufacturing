@@ -1,4 +1,4 @@
-"""Extensión de account.move: asigna un diario compatible con la compañía al crear o cambiar una factura."""
+"""Extensión de account.move: asigna un diario compatible con la compañía al cambiar compañía o tipo en el formulario. La creación se delega en Odoo."""
 import logging
 
 from odoo import api, models

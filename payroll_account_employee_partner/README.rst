@@ -10,8 +10,7 @@ Instalable con la dependencia de OCA/payroll PR #269:
 https://github.com/OCA/payroll/pull/269
 
 Revisión utilizada: ``ef16a76b00462717d982b6a4f45082723255b1bf``.
-El PR sigue abierto y tiene revisiones aprobadas; aún no está integrado en
-la rama oficial 19.0. Desplegar el repositorio de esa revisión, con ``payroll``
+Para reproducir la validación, usar esa revisión con ``payroll``
 y ``payroll_account`` en el addons-path. La dependencia no se copia en este
 repositorio. El workflow de pruebas utiliza el mismo SHA fijo.
 

@@ -2,7 +2,7 @@
 
 Repositorio `odoo_metal_manufacturing` (módulos de Odoo 19 CE para fabricación de mamparas y carpintería de aluminio).
 
-Cada descripción es la primera línea del docstring o de la cabecera de comentarios de ese archivo. Para el detalle línea a línea, abre el archivo: el código ya tiene docstrings y comentarios.
+Este mapa resume archivos técnicos. Para saber qué comportamientos conservar y qué pruebas los ejercitan, abre la [trazabilidad](TRACEABILITY.md). Las versiones y las dependencias se extraen de los [manifiestos](DEPENDENCIES.md).
 
 ## Raíz del repositorio
 
@@ -13,10 +13,16 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `.pylintrc` | Configuración de pylint para el repositorio (estilo y reglas de Odoo con el plugin pylint_odoo). |
 | `.pylintrc-mandatory` | Configuración de pylint que se ejecuta obligatoriamente en CI (workflow quality.yml). |
 | `.ruff.toml` | Configuración de ruff (linter y formateador) para todo el repositorio. |
-| `DELETION_REVIEW_19.md` | Documentación del proyecto (no modificada) |
+| `DELETION_REVIEW_19.md` | Revisión histórica de retiradas de código. |
 | `LICENSE` | Texto de licencia (no modificado) |
-| `MIGRATION_AUDIT_19.md` | Documentación del proyecto (no modificada) |
-| `README.md` | Documentación del proyecto (no modificada) |
+| `MIGRATION_AUDIT_19.md` | Auditoría histórica de la migración. |
+| `README.md` | Punto de entrada, instalación e índice de guías. |
+| `AGENTS.md` | Procedimiento para los agentes que modifiquen la rama. |
+| `CONTRIBUTING.md` | Preparación, pruebas y revisión de cambios. |
+| `SECURITY.md` | Límites de confianza y comunicación privada de incidencias. |
+| `CHANGELOG.md` | Cambios relevantes y compatibilidad. |
+| `tools/check_docs.py` | Inventario de manifiestos, enlaces y símbolos de trazabilidad. |
+| `tools/test_formula_engine.py` | Pruebas del motor sin Odoo. |
 | `eslint.config.cjs` | Configuración de ESLint para el JavaScript del repositorio (modo script, ES2024, globales de Odoo). |
 
 ### Flujos de CI (`.github/workflows`)
@@ -165,7 +171,7 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `auto_journal_by_company/__init__.py` | Paquete auto_journal_by_company: mantiene un diario de factura compatible al cambiar de compañía. |
 | `auto_journal_by_company/__manifest__.py` | Depende solo de account (contabilidad). Sin vistas ni datos. |
 | `auto_journal_by_company/models/__init__.py` | Índice de modelos del módulo. |
-| `auto_journal_by_company/models/account_move.py` | Extensión de account.move: asigna un diario compatible con la compañía al crear o cambiar una factura. |
+| `auto_journal_by_company/models/account_move.py` | Extensión de account.move: asigna un diario compatible con la compañía al cambiar compañía o tipo en el formulario. La creación se delega en Odoo. |
 | `auto_journal_by_company/pyproject.toml` | Configuración de empaquetado del módulo (PEP 517/518). |
 | `auto_journal_by_company/tests/__init__.py` | Paquete de tests de auto_journal_by_company. |
 | `auto_journal_by_company/tests/test_auto_journal.py` | Tests de selección automática del diario por compañía (Odoo 19). |
@@ -184,10 +190,10 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `ui_template_enhancements/tests/test_templates.py` | Tests de las plantillas y formatos de informes de ui_template_enhancements. |
 | `ui_template_enhancements/views/brand_promotion_message.xml` | Vista heredada de web.brand_promotion_message (pie de los correos y páginas de Odoo). |
 | `ui_template_enhancements/views/digest_disable_mobile.xml` | Vista heredada de digest.digest_section_mobile: oculta la sección de promoción de Odoo Mobile |
-| `ui_template_enhancements/views/digest_mail_main.xml` | Módulo: ui_template_enhancements |
+| `ui_template_enhancements/views/digest_mail_main.xml` | Personaliza el correo de resumen. |
 | `ui_template_enhancements/views/hr_expense_template_register_no_user.xml` | Template heredada de hr_expense.hr_expense_template_register_no_user |
 | `ui_template_enhancements/views/invoice_report_custom.xml` | Vista heredada de account.report_invoice_document (factura de cliente). |
-| `ui_template_enhancements/views/login_layout.xml` | Archivo: ui_template_enhancements/views/login_layout.xml |
+| `ui_template_enhancements/views/login_layout.xml` | Adapta la plantilla de acceso web. |
 | `ui_template_enhancements/views/mail_notification_layout.xml` | Vista heredada de mail.mail_notification_layout: sustituye el pie con enlace a odoo.com |
 | `ui_template_enhancements/views/mail_notification_light.xml` | Vista heredada de mail.mail_notification_light: sustituye la fila con enlace a odoo.com |
 | `ui_template_enhancements/views/portal_record_sidebar.xml` | Template: rm_poweredby__portal_record_sidebar |
@@ -206,7 +212,7 @@ Cada descripción es la primera línea del docstring o de la cabecera de comenta
 | `web_binary_boe_download_fix/validation/boe_native_check/__init__.py` | Paquete del módulo de validación nativa de BOE (sin lógica propia; sus pruebas están en tests/). |
 | `web_binary_boe_download_fix/validation/boe_native_check/__manifest__.py` | Depende del modelo 130 (IRPF trimestral) para generar un fichero real y descargarlo. |
 | `web_binary_boe_download_fix/validation/boe_native_check/tests/__init__.py` | Paquete de pruebas: importa test_actual_boe (exportación real del modelo 130). |
-| `web_binary_boe_download_fix/validation/boe_native_check/tests/browser_actual_boe.js` | global odoo */ |
+| `web_binary_boe_download_fix/validation/boe_native_check/tests/browser_actual_boe.js` | Comprobación de la descarga BOE nativa desde el navegador. |
 | `web_binary_boe_download_fix/validation/boe_native_check/tests/test_actual_boe.py` | Prueba end-to-end de la exportación BOE del modelo 130 con la descarga nativa de Odoo (sin el módulo de parche instalado). |
 | `web_binary_boe_download_fix/validation/boe_regression/__init__.py` | Binary downloads use the native Odoo field; no business imports are needed. |
 | `web_binary_boe_download_fix/validation/boe_regression/__manifest__.py` | Dependencias para la prueba de regresión: web (descarga) y l10n_es_aeat (exportación BOE). |
