@@ -60,6 +60,8 @@ class TestBlueprintGeneration(TransactionCase):
         )
         with self.assertRaises(ValidationError):
             line._get_evaluated_blueprint()
+        # INV-PLA-04. Un fallo de cotas no debe borrar el último SVG válido.
+        self.assertTrue(attachment.exists())
 
     def test_batch_write_and_svg_limits(self):
         """Comprueba escritura en lote y que los SVG no válidos o con script se rechazan."""
