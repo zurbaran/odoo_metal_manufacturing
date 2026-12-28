@@ -23,7 +23,7 @@
         <field name="sequence">35</field>
     </record>
 
-    <!-- Grupo "User": puede consultar planos. Incluye a todos los usuarios internos (base.group_user). -->
+    <!-- Grupo "User": puede consultar planos. Quien lo recibe pasa a ser también usuario interno (base.group_user). Al revés no: un usuario interno no ve planos hasta que se le asigna este grupo. -->
     <record id="group_product_blueprint_user" model="res.groups">
         <field name="name">User</field>
         <field name="privilege_id" ref="privilege_product_blueprint"/>

@@ -6,7 +6,8 @@ modelos y asistentes. Las vistas XML, los campos calculados, los hooks y
 `super()` también conectan código aunque no haya una llamada directa en Python.
 
 [Manifiestos](DEPENDENCIES.md) · [Archivos](INDICE_DEL_CODIGO.md) ·
-[Datos e interfaces](DATA_MODEL.md) · [Reglas y pruebas](TRACEABILITY.md)
+[Datos e interfaces](DATA_MODEL.md) · [Reglas y pruebas](TRACEABILITY.md) ·
+[Código delicado](CODIGO_DELICADO.md)
 
 ## Venta, fabricación y planos
 

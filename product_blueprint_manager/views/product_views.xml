@@ -98,13 +98,17 @@
                             - value_ids: valores de atributo requeridos
                         -->
                         <list editable="bottom">
-                            <!-- Atributo requerido por esta condición; dominio se ajusta en el modelo -->
+                            <!--
+                                Atributo requerido por esta condición. El domain vacío
+                                ofrece todos los atributos, también los que el producto
+                                no tiene: Odoo 19 ignora el dominio del onchange.
+                            -->
                             <field name="attribute_id" required="1" domain="[]"/>
                             <!--
                                 Valores aceptados para el atributo.
 
                                 El dominio se ajusta para que sólo muestre valores del atributo
-                                seleccionado (ver lógica en product_blueprint_condition.py).
+                                seleccionado. El filtro es este domain, no el onchange del modelo.
                             -->
                             <field name="value_ids"
                                 domain="[('attribute_id', '=', attribute_id)]"
@@ -188,8 +192,9 @@
                                         <!--
                                             Expresión de la fórmula:
 
-                                            - Debe ser una expresión válida evaluable en Python
-                                              (usando las variables listadas en 'Atributos Disponibles').
+                                            - Solo admite lo permitido por metal_formula_engine, no
+                                              cualquier Python. Usa las variables listadas en
+                                              'Atributos Disponibles'.
                                         -->
                                         <field
                       name="formula_expression"

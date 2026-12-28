@@ -74,15 +74,15 @@ class ProductBlueprintCondition(models.Model):
 
     @api.onchange("blueprint_id")
     def _onchange_blueprint_id(self):
-        """Al cambiar el plano, limita atributos y valores a los del producto.
+        """Vacía atributo y valores cuando no hay plano o producto.
 
-        Si no hay plano o producto, vacía atributo y valores y bloquea la
-        selección hasta que se elija un plano válido.
+        El ``domain`` devuelto NO filtra nada: Odoo 19 solo atiende a ``value``
+        y ``warning`` en el resultado de un onchange. Hoy el formulario deja
+        elegir atributos que el producto no tiene. Para limitar la selección
+        hay que usar el atributo ``domain`` de la vista.
         """
-        # Si hay blueprint y producto, limitar los atributos
-        # al conjunto de atributos configurados en la plantilla
-        # del producto del plano. Esto evita seleccionar atributos
-        # que el producto no tiene.
+        # Intención original: ofrecer solo los atributos de la plantilla.
+        # Odoo 19 ignora este dominio (ver docstring).
         if self.blueprint_id and self.blueprint_id.product_id:
             attribute_ids = self.blueprint_id.product_id.attribute_line_ids.mapped(
                 "attribute_id"
@@ -95,9 +95,7 @@ class ProductBlueprintCondition(models.Model):
                     "value_ids": [("attribute_id", "in", attribute_ids)],
                 }
             }
-        # Si no hay blueprint/producto, vacía los fields y el dominio
-        # para obligar al usuario a volver a seleccionar cuando se
-        # defina un plano válido.
+        # Sin blueprint o producto se vacían los campos. Esta parte sí actúa.
         self.attribute_id = False
         self.value_ids = False
         return {
@@ -113,14 +111,15 @@ class ProductBlueprintCondition(models.Model):
 
     @api.onchange("attribute_id")
     def _onchange_attribute_id(self):
-        """Al cambiar el atributo, limita los valores a los de ese atributo."""
-        # Limita valores solo a los del atributo seleccionado
-        # para evitar mezclar valores de otros atributos.
+        """Vacía los valores cuando se quita el atributo.
+
+        Quien limita los valores al atributo elegido es el ``domain`` de
+        ``value_ids`` en las vistas. Odoo 19 ignora el que se devuelve aquí.
+        """
         if self.attribute_id:
             return {
                 "domain": {"value_ids": [("attribute_id", "=", self.attribute_id.id)]}
             }
-        # Si se limpia el atributo, también se limpian los valores y
-        # se cierra el dominio para obligar a una selección válida.
+        # Si se limpia el atributo, también se limpian los valores.
         self.value_ids = False
         return {"domain": {"value_ids": [("id", "=", False)]}}

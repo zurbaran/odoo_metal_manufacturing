@@ -222,13 +222,12 @@ class ProductBlueprintFormula(models.Model):
     @api.onchange("blueprint_id")
     def _onchange_blueprint_id(self):
         """
-        Al cambiar el plano, se recalcula el dominio del campo 'name'.
+        Calcula un dominio para 'name' que Odoo 19 ya no aplica.
 
-        Lógica:
-          - Llama a _get_available_formula_names_domain para obtener las
-            etiquetas que todavía no han sido utilizadas en este plano.
-          - Devuelve un dominio dinámico usado por el cliente web de Odoo
-            para filtrar las opciones del Many2one 'name'.
+        Odoo 19 solo atiende a ``value`` y ``warning`` en el resultado de un
+        onchange. Quien filtra las etiquetas es el campo ``available_name_ids``
+        junto con el ``domain`` de ``name`` en views/product_views.xml.
+        No retirar ese campo pensando que este método lo sustituye.
         """
         if self.blueprint_id:
             domain = self._get_available_formula_names_domain(self.blueprint_id)

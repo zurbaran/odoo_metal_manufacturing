@@ -5,10 +5,13 @@ import ast
 import re
 from pathlib import Path
 
+from code_inventory import code_inventory, differences
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 MATRIX = DOCS / "TRACEABILITY.md"
 CATALOG = DOCS / "DEPENDENCIES.md"
+CODE = DOCS / "INVENTARIO_DEL_CODIGO.md"
 LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
 
 
@@ -112,14 +115,29 @@ def check_matrix():
         yield "No hay fichas funcionales"
 
 
+def check_code():
+    """Avisa de cada pieza retirada, añadida o modificada sin regenerar."""
+    current = code_inventory(ROOT)
+    saved = CODE.read_text(encoding="utf-8") if CODE.exists() else ""
+    if saved != current:
+        yield (
+            "El inventario del código no coincide. Si falta alguna pieza (-), "
+            "comprueba en docs/CODIGO_DELICADO.md que se puede retirar. Si todo "
+            "es intencionado, ejecuta python3 tools/check_docs.py --write"
+        )
+        yield from differences(saved, current)
+
+
 def main():
+    """Comprueba la documentación y sale con error si algo no coincide."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="Regenerar dependencias")
+    parser.add_argument("--write", action="store_true", help="Regenerar inventarios")
     args = parser.parse_args()
     expected = inventory()
     if args.write:
         CATALOG.write_text(expected, encoding="utf-8")
-    errors = [*check_links(), *check_index(), *check_matrix()]
+        CODE.write_text(code_inventory(ROOT), encoding="utf-8")
+    errors = [*check_links(), *check_index(), *check_matrix(), *check_code()]
     if not CATALOG.exists() or CATALOG.read_text(encoding="utf-8") != expected:
         errors.append("Regenerar el inventario con python3 tools/check_docs.py --write")
     if errors:

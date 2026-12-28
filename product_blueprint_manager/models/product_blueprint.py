@@ -215,7 +215,8 @@ class ProductBlueprint(models.Model):
 
                 # Localizar todos los nodos que tengan la clase "odoo-formula"
                 # (la clase puede ir acompañada de otras clases separadas por espacios).
-                # Si se necesitan clases múltiples, se podría cambiar a contains().
+                # Los espacios añadidos evitan aceptar clases parecidas, como
+                # "odoo-formula-old". No simplificar a contains(@class, ...).
                 formula_nodes = tree.xpath("//*[contains(concat(' ', normalize-space(@class), ' '), ' odoo-formula ')]")
                 _logger.debug(
                     "[Blueprint] Se encontraron "
@@ -313,6 +314,11 @@ class ProductBlueprint(models.Model):
 
         Revisa diferentes fuentes visibles (texto directo, aria-*, descendientes)
         y limpia las llaves '{{ }}' para obtener el nombre de variable.
+
+        El texto directo tiene prioridad sobre ``aria-label``. El mismo orden
+        se repite en ``_extract_formula_name_from_svg_element`` de
+        ``sale.order.line``, que busca el valor al imprimir. Si se cambia solo
+        uno de los dos, las cotas dejan de encontrar su fórmula.
         """
         # Candidatos a texto significativo:
         # - texto directo del nodo,

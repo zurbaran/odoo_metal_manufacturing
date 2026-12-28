@@ -2,13 +2,14 @@
 <!--
     Archivo: reports/report_paperformat.xml
     Qué hace: define el formato de página de los informes de planos
-    (A4 vertical, márgenes y resolución). Es el formato por defecto de los
-    planos (default="True").
+    (A4 vertical, márgenes y resolución). Ninguna acción de este módulo lo
+    asigna. Un informe sin formato propio usa el de la compañía. Si está
+    instalado ui_template_enhancements, el plano de venta usa su formato compacto.
 -->
 <odoo>
     <record id="paperformat_blueprint_reports" model="report.paperformat">
         <field name="name">Formato para Reportes de Planos</field>
-        <!-- Formato por defecto: se aplica a los informes que no indiquen otro. -->
+        <!-- Marca informativa: get_paperformat de Odoo 19 no consulta este campo. -->
         <field name="default" eval="True" />
         <field name="format">A4</field>
         <!-- 0 indica que se usa el tamaño del formato A4 y no uno propio. -->

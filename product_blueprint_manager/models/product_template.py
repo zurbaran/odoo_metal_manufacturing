@@ -69,6 +69,11 @@ class ProductTemplate(models.Model):
         """Lanza el informe de planos de venta del pedido de la línea indicada.
 
         Devuelve ``False`` si no se indica línea de venta.
+
+        No usar como ejemplo: ``_get_report_from_name`` busca por
+        ``report_name`` y aquí recibe el XML ID de la acción, que es distinto.
+        No encuentra el informe. Los botones usan ``action_print_blueprint``
+        de ``sale.order``. Nadie llama a este método, salvo una prueba de permisos.
         """
         self.ensure_one()
         self._check_blueprint_user_access()

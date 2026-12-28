@@ -27,7 +27,7 @@ class StockRule(models.Model):
         return any(
             ptav.attribute_id.mrp_cut_height
             and ptav.product_attribute_value_id.is_custom
-            # Recorre las variantes del producto buscando un atributo de altura con valor personalizado.
+            # Recorre los valores de atributo de la variante buscando una altura personalizada.
             for ptav in product.product_template_attribute_value_ids
         )
 
