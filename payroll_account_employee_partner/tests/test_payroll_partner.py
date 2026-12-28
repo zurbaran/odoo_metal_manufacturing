@@ -188,7 +188,7 @@ class TestPayrollPartner(TransactionCase):
         """Sin contacto de trabajo ni cuenta bancaria, el socio del empleado no se puede resolver (UserError)."""
         self.employee.work_contact_id = False
         self.assertFalse(self.employee.primary_bank_account_id)
-        with self.assertRaises(UserError):
+        with self.assertRaisesRegex(UserError, self.employee.name):
             self._line(self._slip(), self.net)._get_partner_id(True)
 
     def test_bank_contact_fallback_uses_odoo19_primary_account(self):

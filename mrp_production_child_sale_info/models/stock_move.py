@@ -1,5 +1,5 @@
 """Extensión de stock.move: propaga la línea de venta de la OF padre a sus componentes y gestiona piezas de altura a medida."""
-from odoo import _, Command, models
+from odoo import Command, models
 from odoo.exceptions import UserError
 
 
@@ -60,8 +60,10 @@ class StockMove(models.Model):
 
             if not move.raw_material_production_id.sale_line_id:
                 raise UserError(
-                    _("A custom-height component requires a sales line: %s")
-                    % product.display_name
+                    self.env._(
+                        "A custom-height component requires a sales line: %s",
+                        product.display_name,
+                    )
                 )
 
             # Almacén de referencia para encontrar la ruta de fabricación.
@@ -74,8 +76,10 @@ class StockMove(models.Model):
                 or route not in (product.route_ids | product.categ_id.total_route_ids)
             ):
                 raise UserError(
-                    _("Missing manufacturing route for custom-height component: %s")
-                    % product.display_name
+                    self.env._(
+                        "Missing manufacturing route for custom-height component: %s",
+                        product.display_name,
+                    )
                 )
 
             values = {
@@ -92,8 +96,11 @@ class StockMove(models.Model):
                 or (rule.company_id and rule.company_id != move.company_id)
             ):
                 raise UserError(
-                    _("No direct manufacturing rule for %s at %s")
-                    % (product.display_name, move.location_id.display_name)
+                    self.env._(
+                        "No direct manufacturing rule for %(product)s at %(location)s",
+                        product=product.display_name,
+                        location=move.location_id.display_name,
+                    )
                 )
             # LdM que usará la regla para fabricar la pieza.
             supply_bom = rule._get_matching_bom(
@@ -101,8 +108,10 @@ class StockMove(models.Model):
             )
             if not rules._is_special_height_cut_bom(product, supply_bom):
                 raise UserError(
-                    _("No custom-height cutting bill of materials for %s")
-                    % product.display_name
+                    self.env._(
+                        "No custom-height cutting bill of materials for %s",
+                        product.display_name,
+                    )
                 )
 
             # Always manufacture custom-height pieces for their own sales

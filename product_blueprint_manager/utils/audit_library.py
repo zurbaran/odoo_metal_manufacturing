@@ -30,7 +30,7 @@ def audit_library(env):
         try:
             # Plano sin archivo: se trata como error de validación.
             if not plan.file:
-                raise ValidationError("SVG missing")
+                raise ValidationError(env._("SVG missing"))
             # Analiza el SVG y comprueba el texto fluido; cualquier
             # incumplimiento lanza ValidationError.
             root, _size = parse_drawing(plan.file)

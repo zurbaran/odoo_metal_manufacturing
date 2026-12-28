@@ -109,6 +109,7 @@ def _check_bitmap(value, remaining):
                 if pixels <= remaining and (fmt == "PNG" or b"<svg" not in raw):
                     img.verify()
                     return pixels
+        # pylint: disable-next=except-pass
         except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
             # Cualquier fallo de decodificación se trata como imagen no válida.
             pass

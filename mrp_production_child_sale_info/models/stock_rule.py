@@ -1,7 +1,7 @@
 """Extensión de stock.rule: agrupa y busca OF por línea de venta y detecta piezas de altura a medida."""
 import re
 
-from odoo import _, api, models
+from odoo import api, models
 from odoo.exceptions import UserError
 
 
@@ -75,15 +75,19 @@ class StockRule(models.Model):
             if len(parent_lines) > 1 or (
                 sale_line_id and parent_lines and sale_line_id != parent_lines.id
             ):
-                raise UserError(_("Conflicting sales lines for a custom-height component."))
+                raise UserError(
+                    self.env._("Conflicting sales lines for a custom-height component.")
+                )
             # Si el abastecimiento no traía línea, se toma la de la OF padre.
             if not sale_line_id and parent_lines:
                 sale_line_id = parent_lines.id
 
         if not sale_line_id:
             raise UserError(
-                _("A custom-height component requires a sales line: %s")
-                % procurement.product_id.display_name
+                self.env._(
+                    "A custom-height component requires a sales line: %s",
+                    procurement.product_id.display_name,
+                )
             )
         # Añade el filtro por línea de venta: solo se reutiliza una OF de esa misma línea.
         return tuple(domain) + (("sale_line_id", "=", sale_line_id),)

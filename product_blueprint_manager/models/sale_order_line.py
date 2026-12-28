@@ -51,9 +51,7 @@ class SaleOrderLine(models.Model):
 
     # Último adjunto SVG generado y evaluado para la línea (no es necesario
     # para el flujo, pero puede ser útil para inspección/debug).
-    blueprint_attachment_id = fields.Many2one(
-        "ir.attachment", string="Blueprint Attachment"
-    )
+    blueprint_attachment_id = fields.Many2one("ir.attachment")
 
     @api.depends(
         "product_id",
@@ -435,7 +433,9 @@ class SaleOrderLine(models.Model):
             # Cualquier otro fallo se registra en el log con su traza y se convierte
             # en un ValidationError con el mensaje original.
             _logger.exception("[Blueprint] Error en la evaluación del plano")
-            raise ValidationError(f"Error procesando el SVG: {e}") from e
+            raise ValidationError(
+                self.env._("Error procesando el SVG: %s", e)
+            ) from e
 
     def safe_evaluate_formula(self, expression, variables):
         """Evaluate blueprint formulas without Python ``eval``.
