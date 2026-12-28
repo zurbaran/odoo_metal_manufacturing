@@ -26,7 +26,11 @@ usar las versiones allí indicadas y ejecutar en Bash sobre archivos versionados
 ruff check --no-fix --select E9,F .
 git ls-files -z '*.py' '*.xml' '*.csv' | xargs -0 oca-checks-odoo-module
 git ls-files -z '*.py' | xargs -0 pylint --rcfile=.pylintrc-mandatory --output-format=text
+git ls-files -z '*.py' | xargs -0 pylint --rcfile=.pylintrc --exit-zero --output-format=text
 ```
+
+La última orden informa también de las reglas de la OCA pendientes de corregir,
+sin hacer fallar la comprobación. La lista está en `.pylintrc-mandatory`.
 
 `pre-commit run --all-files` aplica además los [hooks locales](../.pre-commit-config.yaml).
 Puede escribir cambios de formato y regenerar archivos. Revisar el diff aparte.

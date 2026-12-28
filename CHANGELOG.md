@@ -8,6 +8,8 @@
   descarga BOE para reflejar los contratos de la rama.
 - Se añaden pruebas independientes del motor y comprobaciones de confirmación,
   activación del corte y conservación del último plano válido.
+- Se actualizan los controles de la OCA a su configuración para 19.0. La versión
+  anterior de pylint-odoo no reconocía Odoo 19 y no informaba de ningún aviso.
 - No cambian los manifiestos, los datos de instalación ni la lógica de negocio.
   Este cambio documental no requiere una migración de datos.
 
