@@ -2,14 +2,8 @@
 # Comparte las reglas base de .pylintrc; solo las reglas que fallan el build se activan aquí.
 # Pendientes: estas reglas de la OCA ya tienen avisos en el código y solo se informan
 # con .pylintrc. Al corregir los avisos de una, añadirla a enable:
-#   except-pass
 #   missing-readme
-#   missing-return
-#   attribute-string-redundant
 #   prefer-env-translation
-#   translation-not-lazy
-#   translation-positional-used
-#   translation-required
 # valid-odoo-versions exige un pylint-odoo que conozca esa versión: si no, no avisa de nada.
 [MASTER]
 load-plugins=pylint_odoo
@@ -91,7 +85,13 @@ enable=anomalous-backslash-in-string,
     translation-too-few-args,
     translation-too-many-args,
     translation-unsupported-format,
-    no-write-in-compute
+    no-write-in-compute,
+    except-pass,
+    missing-return,
+    attribute-string-redundant,
+    translation-not-lazy,
+    translation-positional-used,
+    translation-required
 
 [REPORTS]
 msg-template={path}:{line}: [{msg_id}({symbol}), {obj}] {msg}

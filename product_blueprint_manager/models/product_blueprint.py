@@ -303,7 +303,9 @@ class ProductBlueprint(models.Model):
                 # Cualquier error en el proceso de análisis del SVG se escapa
                 # como UserError para mostrar un mensaje amigable al usuario.
                 _logger.exception("[Blueprint] Error al procesar el archivo SVG")
-                raise UserError(f"Error al procesar el archivo SVG: {e}") from e
+                raise UserError(
+                    self.env._("Error al procesar el archivo SVG: %s", e)
+                ) from e
 
     def _extract_formula_name_from_node(self, node):
         """

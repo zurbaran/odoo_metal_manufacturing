@@ -10,8 +10,10 @@
   activación del corte y conservación del último plano válido.
 - Se actualizan los controles de la OCA a su configuración para 19.0. La versión
   anterior de pylint-odoo no reconocía Odoo 19 y no informaba de ningún aviso.
+- Los mensajes de error de nóminas, planos y piezas de altura a medida pasan por
+  el sistema de traducción. Seis reglas más de la OCA bloquean en CI.
 - No cambian los manifiestos, los datos de instalación ni la lógica de negocio.
-  Este cambio documental no requiere una migración de datos.
+  Estos cambios no requieren una migración de datos.
 
 ## Referencias anteriores
 

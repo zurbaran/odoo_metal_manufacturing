@@ -29,7 +29,7 @@ class SaleOrderLine(models.Model):
         "product_no_variant_attribute_value_ids",
         "product_template_attribute_value_ids",
     )
-    def _compute_price_unit(self):
+    def _compute_price_unit(self):  # pylint: disable=missing-return
         """Recompute on attribute changes while preserving Odoo 19 semantics.
 
         The native method decides whether a price is still computed or has been
@@ -121,7 +121,7 @@ class SaleOrderLine(models.Model):
         "product_no_variant_attribute_value_ids",
         "product_template_attribute_value_ids",
     )
-    def _compute_name(self):
+    def _compute_name(self):  # pylint: disable=missing-return
         """Keep the module's detailed attribute description on Odoo 19."""
         super()._compute_name()
 

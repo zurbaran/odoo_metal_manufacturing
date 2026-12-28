@@ -45,8 +45,11 @@ class HrPayslipLine(models.Model):
                 or not register.partner_id
             ):
                 raise UserError(
-                    f"La regla {rule.code} necesita un registro "
-                    "de contribución válido con contacto asignado."
+                    self.env._(
+                        "La regla %s necesita un registro "
+                        "de contribución válido con contacto asignado.",
+                        rule.code,
+                    )
                 )
 
             # Socio del registro (la autoridad).
@@ -79,8 +82,11 @@ class HrPayslipLine(models.Model):
 
             if not partner:
                 raise UserError(
-                    f"El empleado {employee.name} no tiene contacto asociado "
-                    "para contabilizar la nómina."
+                    self.env._(
+                        "El empleado %s no tiene contacto asociado "
+                        "para contabilizar la nómina.",
+                        employee.name,
+                    )
                 )
 
             return partner.id
