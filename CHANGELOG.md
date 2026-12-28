@@ -12,8 +12,14 @@
   anterior de pylint-odoo no reconocía Odoo 19 y no informaba de ningún aviso.
 - Los mensajes de error de nóminas, planos y piezas de altura a medida pasan por
   el sistema de traducción. Seis reglas más de la OCA bloquean en CI.
-- No cambian los manifiestos, los datos de instalación ni la lógica de negocio.
-  Estos cambios no requieren una migración de datos.
+- Planos: dos cotas con el mismo nombre y fórmulas distintas conservan cada una
+  su valor. Antes ambas mostraban el de la última. Una cota sin fórmula propia
+  y con varias posibles bloquea la impresión.
+- Nóminas de alternancia: se recalculan al confirmar. Antes se contabilizaba el
+  cálculo anterior aunque hubieran cambiado las reglas.
+- Se refuerzan los límites y el acceso del evaluador de fórmulas.
+- No cambian los manifiestos ni los datos de instalación. Estos cambios
+  no requieren una migración de datos.
 
 ## Referencias anteriores
 
