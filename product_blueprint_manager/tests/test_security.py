@@ -3,6 +3,7 @@
 import base64
 
 from odoo.exceptions import AccessError
+from odoo.service.model import get_public_method
 from odoo.tests.common import TransactionCase, new_test_user
 
 _BLUEPRINT_MODELS = (
@@ -163,14 +164,14 @@ class TestBlueprintSecurity(TransactionCase):
         """El evaluador acepta operaciones permitidas como math.ceil y condicionales."""
         line_model = self.env["sale.order.line"]
         self.assertEqual(
-            line_model.safe_evaluate_formula(
+            line_model._safe_evaluate_formula(
                 "math.ceil(mmB / 50) * 50",
                 {"mmB": 1234},
             ),
             "1250",
         )
         self.assertEqual(
-            line_model.safe_evaluate_formula(
+            line_model._safe_evaluate_formula(
                 "5 if mmA > 1000 else 0",
                 {"mmA": 1500},
             ),
@@ -187,10 +188,18 @@ class TestBlueprintSecurity(TransactionCase):
         )
         for expression in attacks:
             self.assertEqual(
-                line_model.safe_evaluate_formula(expression, {"mmA": 10}),
+                line_model._safe_evaluate_formula(expression, {"mmA": 10}),
                 "Error",
                 expression,
             )
+
+    def test_formula_evaluator_is_not_remotely_callable(self):
+        """El evaluador de fórmulas solo se usa desde el servidor (INV-PLA-06)."""
+        for model_name in ("sale.order.line", "product.blueprint.formula.name"):
+            model = self.env[model_name]
+            self.assertFalse(hasattr(model, "safe_evaluate_formula"))
+            with self.subTest(model=model_name), self.assertRaises(AccessError):
+                get_public_method(model, "_safe_evaluate_formula")
 
     def test_private_product_plan_is_isolated(self):
         """Un plano de una compañía privada no es visible para usuarios de otra compañía."""

@@ -114,6 +114,9 @@ class SaleOrderLine(models.Model):
         - Sustituye las fórmulas por los valores evaluados.
         - Normaliza estilo y font-size para evitar emborronamientos.
         - Crea un adjunto SVG y un PNG (vía CairoSVG) para incrustar en el PDF.
+
+        ``evaluated_variables`` asocia ``(nombre, id del nodo)`` con el valor de
+        su fórmula y ``nombre`` con el valor común a los nodos sin fórmula.
         """
         _logger.debug(
             f"[Blueprint] Generando SVG evaluado para el blueprint '{blueprint.name}'"
@@ -372,7 +375,11 @@ class SaleOrderLine(models.Model):
                 elem_id = elem.get("id", "sin ID")
 
                 # Si no hay valor (o la evaluación dio "Error"), el plano no se puede generar.
-                value = evaluated_variables.get(formula_name)
+                # La fórmula del propio nodo precede a la compartida por nombre.
+                value = evaluated_variables.get(
+                    (formula_name, elem.get("id")),
+                    evaluated_variables.get(formula_name),
+                )
                 if value is None or value == "Error":
                     raise ValidationError(
                         _("Missing or invalid dimension %(name)s in %(plan)s",
@@ -437,7 +444,7 @@ class SaleOrderLine(models.Model):
                 self.env._("Error procesando el SVG: %s", e)
             ) from e
 
-    def safe_evaluate_formula(self, expression, variables):
+    def _safe_evaluate_formula(self, expression, variables):
         """Evaluate blueprint formulas without Python ``eval``.
 
         Only numeric variables, explicit arithmetic/comparison operators and a
@@ -454,6 +461,31 @@ class SaleOrderLine(models.Model):
                 exc,
             )
             return "Error"
+
+    def _evaluate_blueprint_formulas(self, blueprint, variables):
+        """Evalúa las fórmulas de un plano para sus etiquetas (INV-PLA-03).
+
+        Devuelve el resultado (texto, o "Error" si la expresión no es válida)
+        con la clave ``(nombre, id del nodo)``. Añade la clave ``nombre`` solo
+        si todas las fórmulas de ese nombre coinciden. Así, un nodo sin fórmula
+        propia no toma una cota al azar entre varias distintas.
+        """
+        values = {}
+        expressions = {}
+        for formula in blueprint.formula_ids:
+            label = formula.name
+            if not label or not formula.formula_expression:
+                continue
+            value = self._safe_evaluate_formula(formula.formula_expression, variables)
+            values[label.name, label.svg_element_id] = value
+            values[label.name] = value
+            expressions.setdefault(label.name, set()).add(
+                formula.formula_expression.strip()
+            )
+        for name, different in expressions.items():
+            if len(different) > 1:
+                del values[name]
+        return values
 
     def _get_evaluated_variables(self, sale_order_line):
         """
@@ -579,15 +611,7 @@ class SaleOrderLine(models.Model):
 
             # Variables disponibles para las fórmulas de este plano
             variables = self._get_evaluated_variables(self)
-            # Evalúa cada fórmula del plano: clave = nombre de la etiqueta, valor = resultado
-            # (texto) o "Error" si la expresión no es válida.
-            evaluated_values = {}
-            for formula in blueprint.formula_ids:
-                if formula.name and formula.formula_expression:
-                    formula_key = formula.name.name
-                    evaluated_values[formula_key] = self.safe_evaluate_formula(
-                        formula.formula_expression, variables
-                    )
+            evaluated_values = self._evaluate_blueprint_formulas(blueprint, variables)
 
             # Generar SVG evaluado + PNG para este blueprint
             # A plan can change type. Only replace this plan's generated

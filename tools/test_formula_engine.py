@@ -31,6 +31,15 @@ class TestFormulaEngine(unittest.TestCase):
             with self.subTest(expression=expression), self.assertRaises(ValueError):
                 evaluate(expression, {})
 
+    def test_round_digits_limit(self):
+        self.assertEqual(evaluate("round(12.345, 2)", {}), 12.35)
+        self.assertEqual(evaluate("round(1234, -2)", {}), 1200)
+        self.assertEqual(evaluate("round(12.6)", {}), 13)
+        self.assertEqual(evaluate("round(1, -100)", {}), 0)
+        for expression in ("round(1, 101)", "round(1, -101)", "math.round(1, -101)"):
+            with self.subTest(expression=expression), self.assertRaises(ValueError):
+                evaluate(expression, {})
+
     def test_reject_invalid_values(self):
         for value in (float("nan"), float("inf"), "123", 1 << 4096):
             with self.subTest(kind=type(value)), self.assertRaises(ValueError):

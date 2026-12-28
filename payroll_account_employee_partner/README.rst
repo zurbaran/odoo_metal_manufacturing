@@ -58,8 +58,11 @@ Funcionamiento
 --------------
 
 Al confirmar una nómina de formación en alternancia, el módulo
-comprueba sus datos, calcula las jornadas y reglas pendientes
-y permite que OCA Payroll Accounting genere el asiento contable.
+comprueba sus datos, calcula las jornadas pendientes, recalcula las
+reglas salariales y permite que OCA Payroll Accounting genere el
+asiento contable. El recálculo sustituye las líneas modificadas a mano.
+Para conservarlas, activar en OCA Payroll el ajuste que impide
+recalcular al confirmar.
 
 El asiento queda vinculado a la nómina. Las bases y retenciones
 fiscales mantienen su identificación para los modelos AEAT.

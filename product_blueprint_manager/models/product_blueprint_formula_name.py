@@ -166,7 +166,7 @@ class ProductBlueprintFormulaName(models.Model):
     def _safe_evaluate_formula(self, expression, variables):
         """
         Helper para evaluar una fórmula utilizando la implementación probada
-        en `sale.order.line.safe_evaluate_formula`.
+        en `sale.order.line._safe_evaluate_formula`.
 
         Este método no implementa la lógica de evaluación por sí mismo, sino
         que delega a la versión del modelo de línea de venta, que ya está
@@ -178,4 +178,6 @@ class ProductBlueprintFormulaName(models.Model):
         :return: Resultado en formato string o 'Error' si la evaluación falla.
         """
         # reusa la implementación probada de la línea de venta
-        return self.env["sale.order.line"].safe_evaluate_formula(expression, variables)
+        return self.env["sale.order.line"]._safe_evaluate_formula(
+            expression, variables
+        )

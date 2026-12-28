@@ -188,9 +188,14 @@ class HrPayslip(models.Model):
                     _("No se han calculado jornadas retribuidas WORK100 válidas.")
                 )
 
-            # Evitar confirmar una nómina sin líneas salariales.
-            # Calcula las líneas salariales si aún no existen.
-            if not slip.line_ids:
+            # Recalcula antes de validar para no contabilizar importes antiguos.
+            # Como en OCA, se conservan las líneas en los abonos (contexto) y
+            # si el ajuste "prevent_compute_on_confirm" está activo.
+            keep_lines = (
+                self.env.context.get("without_compute_sheet")
+                or slip.prevent_compute_on_confirm
+            )
+            if not slip.line_ids or not keep_lines:
                 slip.compute_sheet()
 
             current_codes = set(slip.line_ids.mapped("code"))

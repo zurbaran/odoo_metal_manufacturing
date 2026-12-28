@@ -274,6 +274,38 @@ class TestPayrollPartner(TransactionCase):
         with self.assertRaises(UserError):
             slip.action_payslip_done()
 
+    def _computed_slip_with_changed_rules(self):
+        """Calcula una nómina de alternancia con 1000 y sube después sus reglas a 1500."""
+        structure = self._alternance()
+        slip = self._slip(structure)
+        slip.compute_sheet()
+        structure.rule_ids.filtered(
+            lambda rule: rule.code in ("FA26_DEV", "FA26_NET")
+        ).amount_fix = 1500
+        return slip
+
+    def _posted_net(self, slip):
+        """Devuelve el haber del neto en el asiento de la nómina."""
+        return slip.move_id.line_ids.filtered(
+            lambda row: row.account_id == self.payable
+        ).credit
+
+    def test_alternance_recomputes_before_posting(self):
+        """INV-NOM-02. El asiento usa las reglas vigentes al confirmar, no un cálculo anterior."""
+        slip = self._computed_slip_with_changed_rules()
+        slip.action_payslip_done()
+        self.assertEqual(self._posted_net(slip), 1500)
+        self.assertEqual(len(slip.line_ids), 16)
+
+    def test_alternance_respects_native_recompute_opt_out(self):
+        """El ajuste de OCA que impide recalcular al confirmar conserva las líneas calculadas."""
+        self.env["ir.config_parameter"].sudo().set_param(
+            "payroll.prevent_compute_on_confirm", "True"
+        )
+        slip = self._computed_slip_with_changed_rules()
+        slip.action_payslip_done()
+        self.assertEqual(self._posted_net(slip), 1000)
+
     def test_alternance_rejects_duplicate_period(self):
         """No se puede confirmar dos nóminas de alternancia para el mismo período."""
         structure = self._alternance()
