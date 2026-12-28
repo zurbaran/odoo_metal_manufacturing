@@ -52,7 +52,8 @@ Al confirmar, una estructura sin política delega en OCA en la compañía de la
 nómina. Para una estructura con política se parte de `draft` o `verify` sin
 asiento. Verificar contrato, empleado, compañía, diario, año y mensualidad
 completa dentro del contrato. Si faltan jornadas se calculan. Se espera una
-sola línea `WORK100` positiva. Si faltan todas las líneas se calcula la hoja.
+sola línea `WORK100` positiva. La hoja se recalcula antes de validar, salvo en
+abonos o si el ajuste de OCA lo impide. Si no hay líneas, se calcula siempre.
 
 Ante códigos ausentes o repetidos, bruto o neto no positivos o solapamiento
 ordinario, detener la confirmación y corregir los datos. Validado el caso,

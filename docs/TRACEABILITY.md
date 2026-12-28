@@ -22,10 +22,10 @@ y [qué queda sin verificar](KNOWN_ISSUES.md).
 
 ### FUNC-MOT-02 · Límites
 
-- **BR-MOT-02** Se admiten hasta 1000 caracteres, 100 nodos, exponentes de magnitud 100 y enteros de 4096 bits.
+- **BR-MOT-02** Se admiten hasta 1000 caracteres, 100 nodos, exponentes y decimales de redondeo de magnitud 100 y enteros de 4096 bits.
 - **INV-MOT-02** Rechazar el exceso, los valores no finitos y las operaciones fuera de la lista permitida.
 - Código en [_validate_numeric](../metal_formula_engine/safe_expression.py), [evaluate_math_expression](../metal_formula_engine/safe_expression.py).
-- Pruebas en [test_expression_boundaries](../tools/test_formula_engine.py), [test_reject_invalid_values](../tools/test_formula_engine.py), [test_unsupported_syntax_and_arithmetic](../tools/test_formula_engine.py).
+- Pruebas en [test_expression_boundaries](../tools/test_formula_engine.py), [test_round_digits_limit](../tools/test_formula_engine.py), [test_reject_invalid_values](../tools/test_formula_engine.py), [test_unsupported_syntax_and_arithmetic](../tools/test_formula_engine.py).
 
 ## Precios
 
@@ -111,10 +111,10 @@ y [qué queda sin verificar](KNOWN_ISSUES.md).
 
 ### FUNC-PLA-03 · Cotas
 
-- **BR-PLA-03** La medida personalizada entera precede al alias estándar. La cota visible se redondea a entero.
+- **BR-PLA-03** La medida personalizada entera precede al alias estándar. La cota visible se redondea a entero. Cada nodo usa su propia fórmula. Sin ella, usa la de su nombre si no hay varias distintas.
 - **INV-PLA-03** Una cota requerida ausente o inválida bloquea la generación e identifica el plano.
-- Código en [_get_blueprint_attribute_values](../product_blueprint_manager/models/sale_order_line.py), [_generate_evaluated_blueprint_svg](../product_blueprint_manager/models/sale_order_line.py).
-- Pruebas en [test_error_identifies_failing_plan](../product_blueprint_manager/tests/test_flow_text.py), [test_embedded_svg_font_and_evaluated_dimension](../product_blueprint_manager/tests/test_blueprint_generation_output.py).
+- Código en [_get_blueprint_attribute_values](../product_blueprint_manager/models/sale_order_line.py), [_evaluate_blueprint_formulas](../product_blueprint_manager/models/sale_order_line.py), [_generate_evaluated_blueprint_svg](../product_blueprint_manager/models/sale_order_line.py).
+- Pruebas en [test_repeated_label_uses_the_formula_of_its_own_node](../product_blueprint_manager/tests/test_blueprint_generation_output.py), [test_error_identifies_failing_plan](../product_blueprint_manager/tests/test_flow_text.py), [test_embedded_svg_font_and_evaluated_dimension](../product_blueprint_manager/tests/test_blueprint_generation_output.py).
 
 ### FUNC-PLA-04 · Adjuntos
 
@@ -132,10 +132,10 @@ y [qué queda sin verificar](KNOWN_ISSUES.md).
 
 ### FUNC-PLA-06 · Permisos
 
-- **BR-PLA-06** Se distingue lectura de gestión. Se comprueba el grupo al entrar por acciones públicas.
+- **BR-PLA-06** Se distingue lectura de gestión. Se comprueba el grupo al entrar por acciones públicas. El evaluador de fórmulas es interno.
 - **INV-PLA-06** Sin el grupo no se imprimen planos. Los productos privados mantienen el aislamiento por compañía.
 - Código en [_check_blueprint_user_access](../product_blueprint_manager/models/sale_order.py), [action_print_blueprint_mrp](../product_blueprint_manager/models/mrp_production.py).
-- Pruebas en [test_sale_report_rpc_actions_require_blueprint_group](../product_blueprint_manager/tests/test_security.py), [test_private_product_plan_is_isolated](../product_blueprint_manager/tests/test_security.py), [test_blueprint_user_is_read_only](../product_blueprint_manager/tests/test_security.py).
+- Pruebas en [test_formula_evaluator_is_not_remotely_callable](../product_blueprint_manager/tests/test_security.py), [test_sale_report_rpc_actions_require_blueprint_group](../product_blueprint_manager/tests/test_security.py), [test_private_product_plan_is_isolated](../product_blueprint_manager/tests/test_security.py), [test_blueprint_user_is_read_only](../product_blueprint_manager/tests/test_security.py).
 
 ### FUNC-PLA-07 · Informes
 
@@ -175,10 +175,10 @@ y [qué queda sin verificar](KNOWN_ISSUES.md).
 
 ### FUNC-NOM-02 · Confirmación
 
-- **BR-NOM-02** Las estructuras con política requieren mes completo, contrato válido, jornadas y reglas completas, bruto y neto positivos.
+- **BR-NOM-02** Las estructuras con política requieren mes completo, contrato válido, jornadas y reglas completas, bruto y neto positivos. Las reglas se recalculan antes de validar, salvo en abonos o si OCA lo impide por ajuste.
 - **INV-NOM-02** Impedir solapamiento de nóminas ordinarias confirmadas del mismo contrato, empleado y compañía. Distinguir abonos.
 - Código en [action_payslip_done](../payroll_account_employee_partner/models/hr_payslip.py), [policy](../payroll_account_employee_partner/models/policy.py).
-- Pruebas en [test_alternance_rejects_duplicate_period](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_alternance_rejects_partial_month_and_other_year](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_alternance_rejects_missing_rules](../payroll_account_employee_partner/tests/test_payroll_partner.py).
+- Pruebas en [test_alternance_recomputes_before_posting](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_alternance_respects_native_recompute_opt_out](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_alternance_rejects_duplicate_period](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_alternance_rejects_partial_month_and_other_year](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_alternance_rejects_missing_rules](../payroll_account_employee_partner/tests/test_payroll_partner.py).
 
 ### FUNC-NOM-03 · Etiquetas
 

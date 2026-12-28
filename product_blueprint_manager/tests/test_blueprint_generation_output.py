@@ -144,6 +144,69 @@ class TestBlueprintGeneration(TransactionCase):
         self.assertNotIn(b"<namedview", evaluated)
         self.assertNotIn(b"<perspective", evaluated)
 
+    def test_repeated_label_uses_the_formula_of_its_own_node(self):
+        """INV-PLA-03. Dos cotas con el mismo nombre conservan cada una su fórmula."""
+        svg = b"""<svg xmlns="http://www.w3.org/2000/svg" width="160" height="70">
+          <text id="full" class="odoo-formula" x="5" y="20">{{Ancho}}</text>
+          <text id="half" class="odoo-formula" x="5" y="50">{{Ancho}}</text>
+        </svg>"""
+        product = self.env["product.product"].create({"name": "Panel"})
+        order = self.env["sale.order"].create(
+            {"partner_id": self.env.company.partner_id.id}
+        )
+        line = self.env["sale.order.line"].create(
+            {"product_id": product.id, "order_id": order.id}
+        )
+        plan = self.env["product.blueprint"].create(
+            {
+                "name": "Repeated label",
+                "product_id": product.product_tmpl_id.id,
+                "file": base64.b64encode(svg),
+            }
+        )
+        labels = {
+            label.svg_element_id: label
+            for label in self.env["product.blueprint.formula.name"].search(
+                [("blueprint_id", "=", plan.id)]
+            )
+        }
+
+        def add_formula(node, expression):
+            """Asocia una expresión a la etiqueta del nodo indicado."""
+            return self.env["product.blueprint.formula"].create(
+                {
+                    "name": labels[node].id,
+                    "blueprint_id": plan.id,
+                    "product_id": plan.product_id.id,
+                    "formula_expression": expression,
+                }
+            )
+
+        def dimensions():
+            """Devuelve las cotas impresas en el orden del dibujo."""
+            (result,) = line._get_evaluated_blueprint()
+            data = self.env["ir.attachment"].browse(result["attachment_id"]).datas
+            root, _size = parse_drawing(data)
+            return [node.text for node in root.iter("{*}text")]
+
+        add_formula("full", "1000")
+        # Una sola fórmula sirve para todas las cotas con ese nombre.
+        self.assertEqual(dimensions(), ["1000", "1000"])
+        half = add_formula("half", "1000 / 2")
+        self.assertEqual(dimensions(), ["1000", "500"])
+
+        # Un nodo sin fórmula propia no puede elegir entre dos distintas.
+        plan.file = base64.b64encode(
+            svg.replace(
+                b"</svg>",
+                b'<text id="new" class="odoo-formula" x="5" y="60">{{Ancho}}</text></svg>',
+            )
+        )
+        with self.assertRaises(ValidationError):
+            line._get_evaluated_blueprint()
+        half.formula_expression = "1000"
+        self.assertEqual(dimensions(), ["1000", "1000", "1000"])
+
     def test_embedded_font_is_still_validated(self):
         """Comprueba que las fuentes incrustadas con recursos externos o scripts se rechazan."""
         model = self.env["product.blueprint"]

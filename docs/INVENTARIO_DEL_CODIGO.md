@@ -322,6 +322,8 @@ _MAX_EXPRESSION_LENGTH = 1000
 _MAX_AST_NODES = 100
 _MAX_POWER = 100
 _MAX_INT_BITS = 4096
+_MAX_ROUND_DIGITS = 100
+método _bounded_round(value, digits=None)
 _BINARY_OPERATORS
 _UNARY_OPERATORS
 _COMPARE_OPERATORS
@@ -517,6 +519,10 @@ clase TestPayrollPartner
   método test_authority_accounts_require_valid_register(self)
   método _alternance(self)
   método test_alternance_computes_days_and_rules_then_posts(self)
+  método _computed_slip_with_changed_rules(self)
+  método _posted_net(self, slip)
+  método test_alternance_recomputes_before_posting(self)
+  método test_alternance_respects_native_recompute_opt_out(self)
   método test_alternance_rejects_duplicate_period(self)
   método test_alternance_rejects_partial_month_and_other_year(self)
   método test_alternance_rejects_missing_rules(self)
@@ -773,7 +779,8 @@ clase SaleOrderLine
       'product_template_attribute_value_ids'
   método _extract_formula_name_from_svg_element(self, elem)
   método _generate_evaluated_blueprint_svg(self, blueprint, evaluated_variables)
-  método safe_evaluate_formula(self, expression, variables)
+  método _safe_evaluate_formula(self, expression, variables)
+  método _evaluate_blueprint_formulas(self, blueprint, variables)
   método _get_evaluated_variables(self, sale_order_line)
   método _get_evaluated_blueprint(self, type_blueprint='manufacturing')
   método _get_blueprint_attribute_values(self)
@@ -928,6 +935,7 @@ clase TestBlueprintGeneration
   método test_attachment_generated(self)
   método test_batch_write_and_svg_limits(self)
   método test_embedded_svg_font_and_evaluated_dimension(self)
+  método test_repeated_label_uses_the_formula_of_its_own_node(self)
   método test_embedded_font_is_still_validated(self)
   método test_a4_transform_keeps_fractional_pixels(self)
   método test_stylesheet_rejects_external_resources_and_layout_overrides(self)
@@ -1016,6 +1024,7 @@ clase TestBlueprintSecurity
   método test_security_metadata_restricts_menus_and_actions(self)
   método test_safe_formula_evaluation(self)
   método test_unsafe_formula_is_rejected(self)
+  método test_formula_evaluator_is_not_remotely_callable(self)
   método test_private_product_plan_is_isolated(self)
 ```
 

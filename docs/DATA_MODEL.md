@@ -19,7 +19,7 @@ nombres a valores numéricos. Devuelve un número o booleano. Las variables
 tienen prioridad sobre las constantes sin prefijo. `and` y `or` devuelven
 booleanos. El evaluador no convierte unidades. Una expresión inválida puede
 producir `ValueError`, `SyntaxError`, `TypeError` o un error aritmético.
-Precios lo traduce a `ValidationError`. En planos, `safe_evaluate_formula`
+Precios lo traduce a `ValidationError`. En planos, `_safe_evaluate_formula`
 devuelve texto y usa `Error` como señal de evaluación fallida.
 
 ## Fabricación y compra

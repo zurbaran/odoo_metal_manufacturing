@@ -20,6 +20,15 @@ _MAX_EXPRESSION_LENGTH = 1000  # Número máximo de caracteres de la fórmula.
 _MAX_AST_NODES = 100  # Número máximo de nodos del árbol sintáctico.
 _MAX_POWER = 100  # Valor absoluto máximo permitido en un exponente.
 _MAX_INT_BITS = 4096  # Tamaño máximo en bits de un entero resultante.
+_MAX_ROUND_DIGITS = 100  # Valor absoluto máximo de decimales en round().
+
+
+def _bounded_round(value, digits=None):
+    """Equivale a ``round``, con un número de decimales limitado (INV-MOT-02)."""
+    if digits is not None and abs(digits) > _MAX_ROUND_DIGITS:
+        raise ValueError("Demasiados decimales de redondeo")
+    return round(value, digits)
+
 
 # Operadores binarios permitidos (a + b, a * b, ...) y su implementación.
 _BINARY_OPERATORS = {
@@ -51,7 +60,7 @@ _SAFE_FUNCTIONS = {
     "abs": abs,
     "min": min,
     "max": max,
-    "round": round,
+    "round": _bounded_round,
     "ceil": math.ceil,
     "floor": math.floor,
     "trunc": math.trunc,

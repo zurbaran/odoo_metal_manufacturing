@@ -39,7 +39,7 @@
                     Ejemplos:
                       - "mmA * 2"
                       - "math.ceil(mmB / 50) * 50"
-                    Se evalúa de forma segura en sale.order.line.safe_evaluate_formula().
+                    Se evalúa de forma segura en sale.order.line._safe_evaluate_formula().
                 -->
                 <field name="formula_expression"/>
                 <!--

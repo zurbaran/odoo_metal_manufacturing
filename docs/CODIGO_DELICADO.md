@@ -26,6 +26,7 @@ a muchos métodos por su nombre, desde una vista, un decorador o el manifiesto.
 | --- | --- | --- |
 | Evaluador propio en lugar de `eval` | Las fórmulas son texto que escribe un usuario. | La protección frente a código arbitrario. No sustituir por `eval` ni `safe_eval`. |
 | `_MAX_*` en [safe_expression](../metal_formula_engine/safe_expression.py) | Acotan memoria y tiempo. | Se admitirían expresiones desproporcionadas. Tienen pruebas de límite. |
+| `_bounded_round` en lugar de `round` | Aplica a los decimales un límite como los anteriores. | Se perdería ese límite. Una función nueva en la lista permitida necesita revisar los suyos. |
 | `and`, `or` y `if` evaluados por ramas | Permiten `10 / x if x else 0`. | Fórmulas válidas fallarían con división por cero. |
 | `utils/__init__.py` de precios y planos | Los modelos importan el motor desde ahí. | El módulo no arranca. |
 
@@ -44,6 +45,8 @@ a muchos métodos por su nombre, desde una vista, un decorador o el manifiesto.
 | Pieza | Por qué está así | Qué se pierde si se quita |
 | --- | --- | --- |
 | Dos extractores de nombre, en [product_blueprint](../product_blueprint_manager/models/product_blueprint.py) y [sale_order_line](../product_blueprint_manager/models/sale_order_line.py) | Uno registra la etiqueta al subir el SVG y otro la busca al imprimir. | Deben usar el mismo orden. Si difieren, las cotas no encuentran su valor. |
+| Dos claves en `_evaluate_blueprint_formulas`: nodo y nombre | Cada etiqueta usa la fórmula de su nodo. La del nombre sirve a nodos sin fórmula propia. | Con solo el nombre, dos cotas iguales con fórmulas distintas mostrarían la misma medida. |
+| Guion bajo en `_safe_evaluate_formula` | Es un método interno. | No quitarlo ni crear un atajo público. Hay una prueba que lo comprueba. |
 | `raise` cuando falta una cota | Es preferible no imprimir a fabricar con una medida errónea. | Saldrían planos con huecos o textos sin sustituir. |
 | `previous.unlink()` después de generar | Conserva el último plano válido si falla el nuevo. | Un error dejaría la línea sin plano. |
 | Tres nombres de adjunto al buscar anteriores | Uno es anterior a los tipos de plano y los otros cubren el cambio de tipo. | Quedarían SVG obsoletos en la línea. |
@@ -75,6 +78,7 @@ a muchos métodos por su nombre, desde una vista, un decorador o el manifiesto.
 | `except UserError` con aviso | Permite seguir en el formulario mientras se configura la compañía. | El formulario se bloquearía. |
 | `with_company` en [hr_payslip](../payroll_account_employee_partner/models/hr_payslip.py) | Las cuentas dependen de la compañía de la nómina, no de la activa. | Asientos con cuentas de otra empresa. |
 | Conversión de etiquetas en [_get_tax_details](../payroll_account_employee_partner/models/hr_payslip.py) | OCA puede devolver registros donde Odoo espera comandos. | Se perderían etiquetas fiscales del asiento. |
+| `compute_sheet()` antes de validar, con `without_compute_sheet=True` después | Se valida un cálculo reciente y OCA contabiliza ese mismo. Los abonos y el ajuste de OCA conservan sus líneas. | Se contabilizarían importes antiguos o distintos de los validados. |
 | Índice único además de la búsqueda de duplicados | La búsqueda no cubre dos confirmaciones simultáneas. | Podrían contabilizarse dos nóminas iguales. |
 | Comprobación del año en [policy](../payroll_account_employee_partner/models/policy.py) | Las reglas solo se revisaron para 2026. | No ampliar el año sin revisión laboral. |
 
@@ -111,6 +115,7 @@ otro módulo. Retirarlas es una decisión del mantenedor.
 | `sale.order.line.blueprint_custom_values` | Solo la lee `get_custom_attribute_values`, que solo se llama desde pruebas. |
 | `product.template.generate_blueprint_report` | Busca el informe con un nombre incorrecto. Solo la llama una prueba de permisos. |
 | `product.template.attribute_ids` | Campo calculado sin lectores. |
+| `product.blueprint.formula.name._safe_evaluate_formula` | Atajo que solo usan las pruebas. |
 | Acción `action_product_blueprint_condition` | Sin menú. Usa `tree`, que Odoo 19 no reconoce. |
 | `paperformat_blueprint_reports` | Ninguna acción lo asigna. Puede estar elegido a mano en la base. |
 | Extensión de `product.attribute.custom.value` en precios | Clase vacía reservada para validaciones. |
