@@ -99,7 +99,9 @@
                         -->
                         <list editable="bottom">
                             <!--
-                                Atributo requerido por esta condición. El domain vacío
+                                Atributo requerido por esta condición. El modelo devuelve
+                                un dominio con los atributos del producto (ver
+                                product_blueprint_condition.py), pero el domain vacío
                                 ofrece todos los atributos, también los que el producto
                                 no tiene: Odoo 19 ignora el dominio del onchange.
                             -->
@@ -108,7 +110,8 @@
                                 Valores aceptados para el atributo.
 
                                 El dominio se ajusta para que sólo muestre valores del atributo
-                                seleccionado. El filtro es este domain, no el onchange del modelo.
+                                seleccionado (ver lógica en product_blueprint_condition.py). En
+                                Odoo 19 el filtro efectivo es este domain, no el del onchange.
                             -->
                             <field name="value_ids"
                                 domain="[('attribute_id', '=', attribute_id)]"
@@ -192,9 +195,10 @@
                                         <!--
                                             Expresión de la fórmula:
 
-                                            - Solo admite lo permitido por metal_formula_engine, no
-                                              cualquier Python. Usa las variables listadas en
-                                              'Atributos Disponibles'.
+                                            - Debe ser una expresión válida evaluable en Python
+                                              (usando las variables listadas en 'Atributos Disponibles').
+                                            - De Python solo se admite lo permitido por
+                                              metal_formula_engine.
                                         -->
                                         <field
                       name="formula_expression"

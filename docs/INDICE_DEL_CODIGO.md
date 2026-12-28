@@ -26,7 +26,7 @@ generadas de descripción quedan fuera del inventario de código.
 | `CONTRIBUTING.md` | Preparación, pruebas y revisión de cambios. |
 | `SECURITY.md` | Límites de confianza y comunicación privada de incidencias. |
 | `CHANGELOG.md` | Cambios relevantes y compatibilidad. |
-| `tools/check_docs.py` | Comprueba enlaces, trazabilidad e inventarios. Con `--write` los regenera. |
+| `tools/check_docs.py` | Inventario de manifiestos y de piezas del código, enlaces y símbolos de trazabilidad. Con `--write` regenera los inventarios. |
 | `tools/code_inventory.py` | Genera el inventario de piezas del código y explica las diferencias. |
 | `tools/test_code_inventory.py` | Pruebas de que el inventario detecta piezas retiradas. |
 | `tools/test_formula_engine.py` | Pruebas del motor sin Odoo. |
@@ -68,7 +68,7 @@ generadas de descripción quedan fuera del inventario de código.
 | `product_blueprint_manager/models/sale_order_line.py` | Planos SVG evaluados para las líneas de pedido de venta. |
 | `product_blueprint_manager/pyproject.toml` | Configuración de empaquetado PEP 517. |
 | `product_blueprint_manager/reports/purchase_order_report.xml` | Planos de compra por línea del pedido de venta. |
-| `product_blueprint_manager/reports/report_paperformat.xml` | Declara un formato A4 vertical que ninguna acción del módulo asigna. |
+| `product_blueprint_manager/reports/report_paperformat.xml` | Declara el formato A4 vertical, márgenes y resolución de los planos. Ninguna acción del módulo lo asigna. |
 | `product_blueprint_manager/reports/sale_order_report.xml` | Planos de fabricación desde el pedido o una orden de fabricación. |
 | `product_blueprint_manager/security/ir.model.access.csv` | Acceso de lectura para usuarios de planos y completo para gestores. |
 | `product_blueprint_manager/security/product_blueprint_security.xml` | Define grupos, privilegios y reglas de compañía para planos y fórmulas. |

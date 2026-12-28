@@ -166,7 +166,7 @@ def code_inventory(root):
             if items:
                 name = path.relative_to(module).as_posix()
                 lines += [f"### {name}\n", "```text", *items, "```\n"]
-    return "\n".join(lines).rstrip() + "\n"
+    return "\n".join(line.rstrip() for line in lines).rstrip() + "\n"
 
 
 def differences(saved, current):

@@ -5,7 +5,9 @@
         Objetivo:
         =========
         Añadir, justo después del campo 'price_unit' de cada línea de pedido,
-        un campo calculado 'price_modified', que es una copia de 'price_unit'.
+        un campo calculado 'price_modified' que muestra el precio final
+        tras aplicar la lógica del módulo (fórmulas sobre atributos, etc.).
+        Hoy es una copia de 'price_unit', que ya incluye esas fórmulas.
 
         Notas:
         - Esta vista NO sustituye el comportamiento estándar, solo añade
@@ -45,8 +47,12 @@
 
                 Motivo:
                 =======
-                Mostrar el precio en modo de solo lectura. Las fórmulas ya están
-                aplicadas en 'price_unit', así que ambos valores siempre coinciden.
+                Mostrar al usuario, junto al precio unitario estándar,
+                el precio resultante tras las modificaciones por atributos,
+                para que pueda comparar visualmente ambos valores.
+
+                Situación actual: las fórmulas ya se aplican en 'price_unit',
+                así que ambos valores coinciden y no hay diferencia que comparar.
             -->
             <xpath expr="//field[@name='order_line']//field[@name='price_unit']" position="after">
                 <!--
@@ -56,7 +62,8 @@
                     Características:
                     - readonly="1": el usuario no puede modificarlo manualmente.
                     - Su valor se calcula en el método _compute_price_modified
-                      (en models/sale_order_line.py), que copia price_unit.
+                      (en models/sale_order_line.py), igual al
+                      price_unit final tras las fórmulas de atributos.
                 -->
                 <field name="price_modified" readonly="1" />
             </xpath>

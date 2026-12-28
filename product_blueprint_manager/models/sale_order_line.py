@@ -49,7 +49,9 @@ class SaleOrderLine(models.Model):
         compute="_compute_blueprint_custom_values",
     )
 
-    # Ningún código del repositorio escribe ni lee este campo: el adjunto se
+    # Último adjunto SVG generado y evaluado para la línea (no es necesario
+    # para el flujo, pero puede ser útil para inspección/debug).
+    # Ese era su propósito. Hoy ningún código del repositorio escribe ni lee este campo: el adjunto se
     # localiza por nombre en _get_evaluated_blueprint. Es una columna de la base
     # de datos, así que retirarla exige comprobar antes los datos existentes.
     blueprint_attachment_id = fields.Many2one("ir.attachment")
@@ -182,7 +184,8 @@ class SaleOrderLine(models.Model):
             # de fuente típico del plano (así evitamos números gigantes).
             # Todos los <text> del plano. Los de fórmula se omiten en el bucle siguiente.
             text_nodes = root.xpath(".//svg:text", namespaces=nsmap)
-            # Sin uso: el bucle siguiente reconoce las fórmulas por su clase.
+            # Conjunto de ids de fórmulas (no se usa; se conserva del original).
+            # El bucle siguiente reconoce las fórmulas por su clase.
             formula_ids = {e.get("id") for e in elements}  # noqa: F841
             # Lista de tamaños de letra encontrados en los textos normales.
             size_values = []

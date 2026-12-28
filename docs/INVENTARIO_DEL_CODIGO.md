@@ -6,50 +6,37 @@ Lista lo que existe en cada módulo: campos, métodos, restricciones, vistas,
 permisos, datos y pruebas. Si un cambio borra una línea de aquí, ha retirado
 esa pieza. Antes de aceptarlo, consulta el [código delicado](CODIGO_DELICADO.md).
 El significado de cada archivo está en el [índice](INDICE_DEL_CODIGO.md).
-
 ## account_reconcile_n43_beneficiary
-
 ### __init__.py
-
 ```text
 importa . models
 importa . wizards
 importa .hooks post_init_hook
 ```
-
 ### __manifest__.py
-
 ```text
 carga views/account_journal_views.xml
 carga views/account_reconcile_model_views.xml
 post_init_hook = post_init_hook
 ```
-
 ### hooks.py
-
 ```text
 método _signed_amount_values(config)
 método migrate_18_mappings(env)
 método preserve_19_mappings(env)
 método post_init_hook(env)
 ```
-
 ### migrations/19.0.1.1.0/post-migration.py
-
 ```text
 método migrate(cr, version)
 ```
-
 ### models/__init__.py
-
 ```text
 importa . account_journal
 importa . account_reconcile_model
 importa . account_bank_statement_line
 ```
-
 ### models/account_bank_statement_line.py
-
 ```text
 clase AccountBankStatementLine
   _inherit = 'account.bank.statement.line'
@@ -67,9 +54,7 @@ clase AccountBankStatementLine
   método _retrieve_partner(self) [llama a super]
   método _n43_readable_label_partners(self, models=None)
 ```
-
 ### models/account_journal.py
-
 ```text
 clase AccountJournal
   _inherit = 'account.journal'
@@ -84,9 +69,7 @@ clase AccountJournal
       'n43_legacy_beneficiary_regex'
       'n43_allow_legacy_lines'
 ```
-
 ### models/account_reconcile_model.py
-
 ```text
 clase AccountReconcileModel
   _inherit = 'account.reconcile.model'
@@ -126,16 +109,12 @@ clase AccountReconcileModel
   método _get_rules_query(self, bank_statement_lines, trigger='auto_reconcile') [llama a super]
   método action_n43_simplify(self)
 ```
-
 ### tests/__init__.py
-
 ```text
 importa . test_beneficiary
 importa . test_readable_matching
 ```
-
 ### tests/test_beneficiary.py
-
 ```text
 clase TestN43Beneficiary19
   método setUpClass(cls) [llama a super]
@@ -159,9 +138,7 @@ clase TestN43Beneficiary19
   método test_import_populates_partner_before_create(self)
   método test_batch_candidates_include_unrestricted_rules(self)
 ```
-
 ### tests/test_readable_matching.py
-
 ```text
 clase TestReadableMatching19
   método setUpClass(cls) [llama a super]
@@ -193,23 +170,17 @@ clase TestReadableMatching19
   método test_18_migration_recovers_scopes_and_restrictions(self)
   método test_simple_prefix_conversion_keeps_anchor(self)
 ```
-
 ### utils/__init__.py
-
 ```text
 importa . text_matching
 ```
-
 ### utils/text_matching.py
-
 ```text
 MATCH_TYPES
 método matches(kind, pattern, value, case_sensitive=False, legacy=None)
 método simple_prefix(pattern)
 ```
-
 ### views/account_journal_views.xml
-
 ```text
 registro account_journal_form (ir.ui.view)
   name = account.journal.form.n43.beneficiary
@@ -224,9 +195,7 @@ registro account_journal_form (ir.ui.view)
     field n43_allow_legacy_lines
     field n43_legacy_beneficiary_regex
 ```
-
 ### views/account_reconcile_model_views.xml
-
 ```text
 registro account_reconcile_model_form_readable (ir.ui.view)
   name = account.reconcile.model.form.n43.readable
@@ -246,38 +215,27 @@ registro account_reconcile_model_form_readable (ir.ui.view)
   xpath attributes: //field[@name='match_label_param']
     atributo invisible = not match_label or n43_label_match_type or n43_match_type
 ```
-
 ### wizards/__init__.py
-
 ```text
 importa . account_statement_import
 ```
-
 ### wizards/account_statement_import.py
-
 ```text
 clase AccountStatementImport
   _inherit = 'account.statement.import'
   método _parse_single_file_n43(self, n43) [llama a super]
   método _complete_stmts_vals(self, stmts_vals, journal, account_number) [llama a super]
 ```
-
 ## auto_journal_by_company
-
 ### __init__.py
-
 ```text
 importa . models
 ```
-
 ### models/__init__.py
-
 ```text
 importa . account_move
 ```
-
 ### models/account_move.py
-
 ```text
 _logger = logging.getLogger()
 clase AccountMove
@@ -288,15 +246,11 @@ clase AccountMove
       'company_id'
       'move_type'
 ```
-
 ### tests/__init__.py
-
 ```text
 importa . test_auto_journal
 ```
-
 ### tests/test_auto_journal.py
-
 ```text
 clase TestAutoJournalByCompany
   método setUpClass(cls) [llama a super]
@@ -312,11 +266,8 @@ clase TestAutoJournalByCompany
   método test_no_journal_keeps_warning_only_helper_behavior(self)
   método test_native_journal_for_invoices_from_sale_and_purchase(self)
 ```
-
 ## metal_formula_engine
-
 ### safe_expression.py
-
 ```text
 _MAX_EXPRESSION_LENGTH = 1000
 _MAX_AST_NODES = 100
@@ -335,31 +286,22 @@ clase _MathExpressionEvaluator
   método evaluate(self, node)
 método evaluate_math_expression(expression, variables)
 ```
-
 ## mrp_production_child_sale_info
-
 ### __init__.py
-
 ```text
 importa . models
 método post_init_hook(env)
 ```
-
 ### __manifest__.py
-
 ```text
 carga views/product_attribute.xml
 post_init_hook = post_init_hook
 ```
-
 ### migrations/19.0.1.0.7/post-migration.py
-
 ```text
 método migrate(cr, version)
 ```
-
 ### models/__init__.py
-
 ```text
 importa . stock_move
 importa . mrp_production
@@ -367,26 +309,20 @@ importa . purchase_order_line
 importa . stock_rule
 importa . product_attribute
 ```
-
 ### models/mrp_production.py
-
 ```text
 clase MrpProduction
   _inherit = 'mrp.production'
   método create(self, vals_list) [llama a super]
     @api.model_create_multi
 ```
-
 ### models/product_attribute.py
-
 ```text
 clase ProductAttribute
   _inherit = 'product.attribute'
   mrp_cut_height = fields.Boolean()
 ```
-
 ### models/purchase_order_line.py
-
 ```text
 clase PurchaseOrderLine
   _inherit = 'purchase.order.line'
@@ -394,18 +330,14 @@ clase PurchaseOrderLine
     @api.model
   método _find_candidate(self, product_id, product_qty, product_uom, location_id, name, origin, company_id, values) [llama a super]
 ```
-
 ### models/stock_move.py
-
 ```text
 clase StockMove
   _inherit = 'stock.move'
   método _prepare_procurement_values(self) [llama a super]
   método _adjust_procure_method(self, picking_type_code=False) [llama a super]
 ```
-
 ### models/stock_rule.py
-
 ```text
 clase StockRule
   _inherit = 'stock.rule'
@@ -417,15 +349,11 @@ clase StockRule
     @api.model
   método _make_mo_get_domain(self, procurement, bom) [llama a super]
 ```
-
 ### tests/__init__.py
-
 ```text
 importa . test_sale_propagation
 ```
-
 ### tests/test_sale_propagation.py
-
 ```text
 clase TestSalePropagation
   método test_child_procurement_and_reference(self)
@@ -435,9 +363,7 @@ clase TestSalePropagation
   método test_mts_else_mto_multicompany(self)
   método test_cut_height_is_explicit(self)
 ```
-
 ### views/product_attribute.xml
-
 ```text
 registro product_attribute_cut_height (ir.ui.view)
   name = product.attribute.cut.height
@@ -447,24 +373,17 @@ registro product_attribute_cut_height (ir.ui.view)
     field create_variant
     field mrp_cut_height
 ```
-
 ## payroll_account_employee_partner
-
 ### __init__.py
-
 ```text
 importa . models
 ```
-
 ### models/__init__.py
-
 ```text
 importa . hr_payslip
 importa . hr_payslip_line
 ```
-
 ### models/hr_payslip.py
-
 ```text
 clase HrPayslip
   _inherit = 'hr.payslip'
@@ -473,17 +392,13 @@ clase HrPayslip
   método _get_tax_details(self, line) [llama a super]
   método action_payslip_done(self) [llama a super]
 ```
-
 ### models/hr_payslip_line.py
-
 ```text
 clase HrPayslipLine
   _inherit = 'hr.payslip.line'
   método _get_partner_id(self, credit_account) [llama a super]
 ```
-
 ### models/policy.py
-
 ```text
 _DEFAULT
 _ACCOUNTS
@@ -491,15 +406,11 @@ método _settings(company, suffix, default)
 método accounts(company)
 método policy(company, code)
 ```
-
 ### tests/__init__.py
-
 ```text
 importa . test_payroll_partner
 ```
-
 ### tests/test_payroll_partner.py
-
 ```text
 clase TestPayrollPartner
   método setUpClass(cls) [llama a super]
@@ -529,17 +440,12 @@ clase TestPayrollPartner
   método test_posting_uses_payslip_company_for_property_accounts(self)
   método test_company_policy_rejects_bad_configuration(self)
 ```
-
 ## product_blueprint_manager
-
 ### __init__.py
-
 ```text
 importa . models
 ```
-
 ### __manifest__.py
-
 ```text
 carga security/product_blueprint_security.xml
 carga security/ir.model.access.csv
@@ -556,9 +462,7 @@ carga views/menu.xml
 carga reports/sale_order_report.xml
 carga reports/purchase_order_report.xml
 ```
-
 ### data/blueprint_report_data.xml
-
 ```text
 registro action_report_sale_order_blueprint (ir.actions.report)
   group_ids = [(6, 0, [ref('product_blueprint_manager.group_product_blueprint_user')])]
@@ -598,9 +502,7 @@ registro action_report_mrp_blueprint_line (ir.actions.report)
   paperformat_id = False
   group_ids = [(6, 0, [ref('group_product_blueprint_user')])]
 ```
-
 ### models/__init__.py
-
 ```text
 importa . product_blueprint
 importa . product_blueprint_condition
@@ -612,25 +514,19 @@ importa . sale_order_line
 importa . mrp_production
 importa . ir_actions_report
 ```
-
 ### models/ir_actions_report.py
-
 ```text
 clase IrActionsReport
   _inherit = 'ir.actions.report'
   método get_paperformat(self) [llama a super]
 ```
-
 ### models/mrp_production.py
-
 ```text
 clase MrpProduction
   _inherit = 'mrp.production'
   método action_print_blueprint_mrp(self)
 ```
-
 ### models/product_blueprint.py
-
 ```text
 _logger = logging.getLogger()
 clase ProductBlueprint
@@ -652,9 +548,7 @@ clase ProductBlueprint
     @api.model_create_multi
   método write(self, vals) [llama a super]
 ```
-
 ### models/product_blueprint_condition.py
-
 ```text
 clase ProductBlueprintCondition
   _name = 'product.blueprint.condition'
@@ -670,9 +564,7 @@ clase ProductBlueprintCondition
     @api.onchange
       'attribute_id'
 ```
-
 ### models/product_blueprint_formula.py
-
 ```text
 _logger = logging.getLogger()
 clase ProductBlueprintFormula
@@ -710,9 +602,7 @@ clase ProductBlueprintFormula
       'product_id'
       'name'
 ```
-
 ### models/product_blueprint_formula_name.py
-
 ```text
 _logger = logging.getLogger()
 clase ProductBlueprintFormulaName
@@ -733,9 +623,7 @@ clase ProductBlueprintFormulaName
     @api.model
   método _safe_evaluate_formula(self, expression, variables)
 ```
-
 ### models/product_template.py
-
 ```text
 _logger = logging.getLogger()
 _BLUEPRINT_USER_GROUP = 'product_blueprint_manager.group_product_blueprint_user'
@@ -751,9 +639,7 @@ clase ProductTemplate
     @api.depends
       'attribute_line_ids'
 ```
-
 ### models/sale_order.py
-
 ```text
 _logger = logging.getLogger()
 _BLUEPRINT_USER_GROUP = 'product_blueprint_manager.group_product_blueprint_user'
@@ -763,9 +649,7 @@ clase SaleOrder
   método action_print_purchase_blueprint(self)
   método _check_blueprint_user_access(self)
 ```
-
 ### models/sale_order_line.py
-
 ```text
 _logger = logging.getLogger()
 clase SaleOrderLine
@@ -786,9 +670,7 @@ clase SaleOrderLine
   método _get_blueprint_attribute_values(self)
   método _get_blueprint_display_attributes(self)
 ```
-
 ### reports/purchase_order_report.xml
-
 ```text
 plantilla report_purchase_order_blueprint_document (hereda: None)
     t-call web.basic_layout
@@ -796,9 +678,7 @@ plantilla report_purchase_order_blueprint (hereda: None)
     t-call web.html_container
     t-call product_blueprint_manager.report_purchase_order_blueprint_document
 ```
-
 ### reports/report_paperformat.xml
-
 ```text
 registro paperformat_blueprint_reports (report.paperformat)
   name = Formato para Reportes de Planos
@@ -815,9 +695,7 @@ registro paperformat_blueprint_reports (report.paperformat)
   header_spacing = 35
   dpi = 90
 ```
-
 ### reports/sale_order_report.xml
-
 ```text
 plantilla report_sale_order_blueprint_page (hereda: None)
     t-call web.external_layout
@@ -830,9 +708,7 @@ plantilla report_mrp_blueprint_line (hereda: None)
     t-call web.html_container
     t-call product_blueprint_manager.report_sale_order_blueprint_page
 ```
-
 ### security/ir.model.access.csv
-
 ```text
 id, name, model_id:id, group_id:id, perm_read, perm_write, perm_create, perm_unlink
 access_product_blueprint, access.product.blueprint, model_product_blueprint, product_blueprint_manager.group_product_blueprint_manager, 1, 1, 1, 1
@@ -844,9 +720,7 @@ access_product_blueprint_formula_user, access.product.blueprint.formula.user, mo
 access_product_blueprint_formula_name_user, access.product.blueprint.formula.name.user, model_product_blueprint_formula_name, product_blueprint_manager.group_product_blueprint_user, 1, 0, 0, 0
 access_product_blueprint_condition_user, access.product.blueprint.condition.user, model_product_blueprint_condition, product_blueprint_manager.group_product_blueprint_user, 1, 0, 0, 0
 ```
-
 ### security/product_blueprint_security.xml
-
 ```text
 registro module_category_product_blueprint (ir.module.category)
   name = Product Blueprints
@@ -882,9 +756,7 @@ registro rule_blueprint_condition_company (ir.rule)
   model_id = model_product_blueprint_condition
   domain_force = [('blueprint_id.product_id.company_id', 'in', company_ids + [False])]
 ```
-
 ### tests/__init__.py
-
 ```text
 importa . test_blueprint_filtering
 importa . test_blueprint_filters_and_types
@@ -897,9 +769,7 @@ importa . test_product_blueprint
 importa . test_sale_order_report_addresses
 importa . test_security
 ```
-
 ### tests/test_blueprint_filtering.py
-
 ```text
 clase TestBlueprintFiltering
   método setUp(self) [llama a super]
@@ -912,24 +782,18 @@ clase TestBlueprintFiltering
   método test_blueprint_with_multiple_conditions(self)
   método test_blueprint_with_multiple_attribute_conditions_must_all_match(self)
 ```
-
 ### tests/test_blueprint_filters_and_types.py
-
 ```text
 clase TestBlueprintFilters
   método test_blueprint_filtered_by_attribute(self)
 ```
-
 ### tests/test_blueprint_formula_evaluation.py
-
 ```text
 clase TestBlueprintFormulaEvaluation
   método test_safe_evaluate_valid_expression(self)
   método test_safe_evaluate_invalid_expression(self)
 ```
-
 ### tests/test_blueprint_generation_output.py
-
 ```text
 clase TestBlueprintGeneration
   método test_attachment_generated(self)
@@ -942,9 +806,7 @@ clase TestBlueprintGeneration
   método test_grouped_class_colors(self)
   método test_switch_type_only_replaces_same_plan_and_line(self)
 ```
-
 ### tests/test_blueprint_report_integration.py
-
 ```text
 clase TestBlueprintReport
   método test_action_print_blueprint(self)
@@ -953,9 +815,7 @@ clase TestBlueprintReport
   método test_mrp_tracks_sale_paperformat(self)
   método test_order_download_names_and_line_numbers(self)
 ```
-
 ### tests/test_flow_text.py
-
 ```text
 método drawing(content)
 clase TestInkscapeFlow
@@ -971,9 +831,7 @@ clase TestInkscapeFlow
   método test_svg2_frames_and_positioned_fallback(self)
   método test_text_source_and_flat_marker(self)
 ```
-
 ### tests/test_product_blueprint.py
-
 ```text
 clase TestProductBlueprint
   método setUpClass(cls) [llama a super]
@@ -981,9 +839,7 @@ clase TestProductBlueprint
   método test_extract_svg_formulas_creates_names(self)
   método test_blueprint_applies_only_with_matching_attribute_value(self)
 ```
-
 ### tests/test_product_blueprint_models.py
-
 ```text
 clase TestProductBlueprintModels
   método setUp(self) [llama a super]
@@ -991,9 +847,7 @@ clase TestProductBlueprintModels
   método test_formula_extraction_on_create(self)
   método test_formula_extraction_is_idempotent(self)
 ```
-
 ### tests/test_sale_order_report_addresses.py
-
 ```text
 clase TestSaleOrderReportAddresses
   método setUpClass(cls) [llama a super]
@@ -1005,9 +859,7 @@ clase TestSaleOrderReportAddresses
   método test_shipping_block_only_when_invoice_is_primary_address(self)
   método test_invoice_block_only_when_shipping_is_primary_address(self)
 ```
-
 ### tests/test_security.py
-
 ```text
 _BLUEPRINT_MODELS
 clase TestBlueprintSecurity
@@ -1027,22 +879,16 @@ clase TestBlueprintSecurity
   método test_formula_evaluator_is_not_remotely_callable(self)
   método test_private_product_plan_is_isolated(self)
 ```
-
 ### utils/__init__.py
-
 ```text
 importa odoo.addons.metal_formula_engine.safe_expression evaluate_math_expression
 __all__
 ```
-
 ### utils/audit_library.py
-
 ```text
 método audit_library(env)
 ```
-
 ### utils/svg.py
-
 ```text
 _MAX_BYTES
 _SVG = 'http://www.w3.org/2000/svg'
@@ -1064,17 +910,13 @@ método render_png(root, data, width, height)
 método parse_drawing(encoded)
 método prepare_flow_text(root)
 ```
-
 ### views/menu.xml
-
 ```text
 menú menu_product_blueprints_root → None
 menú menu_product_blueprints → product_blueprint_manager.product_blueprint_action
 menú menu_product_blueprint_formulas → product_blueprint_manager.product_blueprint_formula_action
 ```
-
 ### views/mrp_production.xml
-
 ```text
 registro mrp_production_form_inherit_blueprint_button (ir.ui.view)
   name = mrp.production.form.inherit.blueprint.button
@@ -1084,9 +926,7 @@ registro mrp_production_form_inherit_blueprint_button (ir.ui.view)
   xpath inside: //header
     button action_print_blueprint_mrp
 ```
-
 ### views/product_blueprint_condition_views.xml
-
 ```text
 registro view_product_blueprint_condition_form (ir.ui.view)
   name = product.blueprint.condition.form
@@ -1106,11 +946,9 @@ registro action_product_blueprint_condition (ir.actions.act_window)
   name = Condiciones de Planos
   res_model = product.blueprint.condition
   view_mode = tree,form
-  help = 
+  help =
 ```
-
 ### views/product_blueprint_formula_views.xml
-
 ```text
 registro view_product_blueprint_formula_list (ir.ui.view)
   name = product.blueprint.formula.list
@@ -1128,9 +966,7 @@ registro product_blueprint_formula_action_view_list (ir.actions.act_window.view)
   view_id = product_blueprint_manager.view_product_blueprint_formula_list
   sequence = 1
 ```
-
 ### views/product_blueprint_views.xml
-
 ```text
 registro view_product_blueprint_list (ir.ui.view)
   name = product.blueprint.list
@@ -1145,9 +981,7 @@ registro product_blueprint_action_view_list (ir.actions.act_window.view)
   view_id = product_blueprint_manager.view_product_blueprint_list
   sequence = 1
 ```
-
 ### views/product_views.xml
-
 ```text
 registro view_product_template_form_inherit_blueprint (ir.ui.view)
   name = product.template.form.inherit.blueprint
@@ -1178,9 +1012,7 @@ registro view_product_template_form_inherit_blueprint (ir.ui.view)
     field fill_color
     field font_size
 ```
-
 ### views/sale_order_views.xml
-
 ```text
 registro view_order_form_inherit_blueprint_buttons (ir.ui.view)
   name = sale.order.form.inherit.blueprint.buttons
@@ -1191,9 +1023,7 @@ registro view_order_form_inherit_blueprint_buttons (ir.ui.view)
     button action_print_blueprint
     button action_print_purchase_blueprint
 ```
-
 ### views/security_views.xml
-
 ```text
 registro view_product_template_blueprint_security (ir.ui.view)
   name = product.template.blueprint.security
@@ -1219,40 +1049,29 @@ registro view_mrp_production_blueprint_security (ir.ui.view)
   xpath attributes: //button[@name='action_print_blueprint_mrp']
     atributo groups = product_blueprint_manager.group_product_blueprint_user
 ```
-
 ## product_configurator_attribute_price
-
 ### __init__.py
-
 ```text
 importa . models
 ```
-
 ### __manifest__.py
-
 ```text
 carga views/product_template_attribute_value_view.xml
 carga views/sale_order_line_view.xml
 ```
-
 ### models/__init__.py
-
 ```text
 importa . product_custom_attribute_value
 importa . product_template_attribute_value
 importa . sale_order
 importa . sale_order_line
 ```
-
 ### models/product_custom_attribute_value.py
-
 ```text
 clase ProductCustomAttributeValue
   _inherit = 'product.attribute.custom.value'
 ```
-
 ### models/product_template_attribute_value.py
-
 ```text
 _logger = logging.getLogger()
 clase ProductTemplateAttributeValue
@@ -1261,17 +1080,13 @@ clase ProductTemplateAttributeValue
   método _safe_eval(self, expression, variables)
   método calculate_price_increment(self, custom_value, price_so_far)
 ```
-
 ### models/sale_order.py
-
 ```text
 clase SaleOrder
   _inherit = 'sale.order'
   método action_confirm(self) [llama a super]
 ```
-
 ### models/sale_order_line.py
-
 ```text
 clase SaleOrderLine
   _inherit = 'sale.order.line'
@@ -1300,18 +1115,14 @@ clase SaleOrderLine
       'product_no_variant_attribute_value_ids'
       'product_template_attribute_value_ids'
 ```
-
 ### tests/__init__.py
-
 ```text
 importa . test_attribute_price_computation
 importa . test_description_generation
 importa . test_price_formula
 importa . test_security
 ```
-
 ### tests/test_attribute_price_computation.py
-
 ```text
 clase TestAttributePriceComputation
   método setUpClass(cls) [llama a super]
@@ -1323,18 +1134,14 @@ clase TestAttributePriceComputation
   método test_confirmation_rechecks_invalid_formula(self)
   método test_confirmation_requires_custom_measurement(self)
 ```
-
 ### tests/test_description_generation.py
-
 ```text
 clase TestDescriptionGeneration
   método setUpClass(cls) [llama a super]
     @classmethod
   método test_description_contains_custom_attribute(self)
 ```
-
 ### tests/test_price_formula.py
-
 ```text
 clase TestPriceFormula
   método setUpClass(cls) [llama a super]
@@ -1345,25 +1152,19 @@ clase TestPriceFormula
   método test_calculate_price_increment_error(self)
   método test_math_formula_and_price_so_far(self)
 ```
-
 ### tests/test_security.py
-
 ```text
 clase TestConfiguratorSecurity
   método test_custom_acls_do_not_grant_permissions(self)
   método test_safe_formula_evaluation(self)
   método test_unsafe_formula_is_rejected(self)
 ```
-
 ### utils/__init__.py
-
 ```text
 importa odoo.addons.metal_formula_engine.safe_expression evaluate_math_expression
 __all__
 ```
-
 ### views/product_template_attribute_value_view.xml
-
 ```text
 registro view_product_template_attribute_value_form_inherit (ir.ui.view)
   name = product.template.attribute.value.form.inherit
@@ -1373,9 +1174,7 @@ registro view_product_template_attribute_value_form_inherit (ir.ui.view)
   xpath after: //field[@name='price_extra']
     field price_formula
 ```
-
 ### views/sale_order_line_view.xml
-
 ```text
 registro view_sale_order_line_form_inherit (ir.ui.view)
   name = sale.order.form.inherit.product.configurator
@@ -1385,17 +1184,12 @@ registro view_sale_order_line_form_inherit (ir.ui.view)
   xpath after: //field[@name='order_line']//field[@name='price_unit']
     field price_modified
 ```
-
 ## ui_template_enhancements
-
 ### __init__.py
-
 ```text
 importa . models
 ```
-
 ### __manifest__.py
-
 ```text
 carga views/brand_promotion_message.xml
 carga views/digest_disable_mobile.xml
@@ -1411,77 +1205,57 @@ carga views/sale_order_report_custom.xml
 carga views/report_parties_layout.xml
 carga views/report_paperformat.xml
 ```
-
 ### migrations/19.0.1.0.3/post-migration.py
-
 ```text
 PAPERFORMAT_XMLIDS
 VIEW_XMLIDS
 método migrate(cr, version)
 ```
-
 ### models/__init__.py
-
 ```text
 importa . ir_actions_report
 ```
-
 ### models/ir_actions_report.py
-
 ```text
 clase IrActionsReport
   _inherit = 'ir.actions.report'
   método _ute_apply_compact_external_paperformat(self)
     @api.model
 ```
-
 ### tests/__init__.py
-
 ```text
 importa . test_templates
 ```
-
 ### tests/test_templates.py
-
 ```text
 clase TestTemplates
   método test_external_reports(self)
   método test_password_reset_keeps_action(self)
   método test_report_paperformat(self)
 ```
-
 ### views/brand_promotion_message.xml
-
 ```text
 plantilla rm_poweredby__web_brand_promotion_message (hereda: web.brand_promotion_message)
   xpath replace: //t[@t-set='final_message']/following-sibling::t[@t-out]
 ```
-
 ### views/digest_disable_mobile.xml
-
 ```text
 plantilla ui_disable_digest_section_mobile (hereda: digest.digest_section_mobile)
   xpath attributes: //td[@colspan='3']
     atributo t-if = False
 ```
-
 ### views/digest_mail_main.xml
-
 ```text
 plantilla rm_poweredby__digest_mail_main (hereda: digest.digest_mail_main)
   xpath replace: //div[contains(@class,'by_odoo')]/a[contains(@href,'odoo.com')]
   xpath replace: //*[@id='powered']
 ```
-
 ### views/hr_expense_template_register_no_user.xml
-
 ```text
 plantilla rm_poweredby__hr_expense_template_register_no_user (hereda: hr_expense.hr_expense_template_register_no_user)
   xpath replace: //p[a[contains(@href,'odoo.com')]]
 ```
-
 ### views/invoice_report_custom.xml
-
 ```text
 plantilla invoice_report_custom (hereda: account.report_invoice_document)
   xpath attributes: //div[@name='shipping_address_block']//div[@t-field='o.partner_shipping_id']
@@ -1496,37 +1270,27 @@ plantilla invoice_report_custom (hereda: account.report_invoice_document)
   xpath replace: //td[@name='td_taxes']
   xpath replace: //td[@name='td_taxes_grouped']
 ```
-
 ### views/login_layout.xml
-
 ```text
 plantilla rm_poweredby__web_login_layout (hereda: web.login_layout)
   xpath replace: //div[contains(@class,'text-center') and contains(@class,'border-top')]
 ```
-
 ### views/mail_notification_layout.xml
-
 ```text
 plantilla rm_poweredby__mail_notification_layout (hereda: mail.mail_notification_layout)
   xpath replace: //div[a[contains(@href, 'odoo.com')]]
 ```
-
 ### views/mail_notification_light.xml
-
 ```text
 plantilla rm_poweredby__mail_notification_light (hereda: mail.mail_notification_light)
   xpath replace: //tr[.//a[contains(@href, 'odoo.com')]]
 ```
-
 ### views/portal_record_sidebar.xml
-
 ```text
 plantilla rm_poweredby__portal_record_sidebar (hereda: portal.portal_record_sidebar)
   xpath replace: //div[contains(@class,'text-muted')][.//a[contains(@href,'odoo.com')]]
 ```
-
 ### views/report_paperformat.xml
-
 ```text
 registro paperformat_ute_external_compact (report.paperformat)
   name = A4 - UTE Externo Compacto
@@ -1545,9 +1309,7 @@ registro paperformat_ute_external_compact (report.paperformat)
   css_margins = True
 llamada ir.actions.report._ute_apply_compact_external_paperformat
 ```
-
 ### views/report_parties_layout.xml
-
 ```text
 plantilla ui_external_layout_standard_parties (hereda: web.external_layout_standard)
   xpath attributes: //div[contains(@t-attf-class, 'header')]/div[contains(concat(' ', normalize-space(@class), ' '), ' row ')][div[@name='company_address']]
@@ -1563,16 +1325,12 @@ plantilla ui_address_layout_for_parties (hereda: web.address_layout)
   xpath attributes: //div[contains(@t-attf-class, 'address row')]/div[@name='address']
     atributo t-if = not ( custom_layout_address == 'ute_report_parties' and information_block and o and o._name == 'sale.order' and ( o.partner_id == o.partner_invoice_id or o.par…
 ```
-
 ### views/reset_password_email.xml
-
 ```text
 plantilla rm_poweredby__auth_signup_reset_password_email (hereda: auth_signup.reset_password_email)
   xpath replace: //tr[.//a[contains(@href,'odoo.com')]]
 ```
-
 ### views/sale_order_report_custom.xml
-
 ```text
 plantilla ui_template_enhancements_sale_report_mod (hereda: sale.report_saleorder_document)
   xpath attributes: //t[@t-set='address']/div[@t-field='doc.partner_id']
@@ -1591,30 +1349,21 @@ plantilla ui_template_enhancements_sale_report_mod (hereda: sale.report_saleorde
   xpath replace: //th[@name='th_secondary_uom_id']
   xpath replace: //td[@name='td_secondary_uom_id']
 ```
-
 ## web_binary_boe_download_fix
-
 ### validation/boe_native_check/tests/__init__.py
-
 ```text
 importa . test_actual_boe
 ```
-
 ### validation/boe_native_check/tests/test_actual_boe.py
-
 ```text
 clase TestActualBoeExport
   método test_actual_mod130_export_and_download_without_patch(self)
 ```
-
 ### validation/boe_regression/tests/__init__.py
-
 ```text
 importa . test_native_download
 ```
-
 ### validation/boe_regression/tests/test_native_download.py
-
 ```text
 clase TestNativeBoeDownload
   método test_native_content_route_downloads_boe_bytes(self)

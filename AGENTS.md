@@ -29,6 +29,9 @@ esta rama. Si existe una guía más específica en el directorio afectado, léel
   pruebas que los den por buenos.
 - Si `check_docs.py` indica que falta una pieza (`-`), averigua por qué antes
   de regenerar. Regenerar sin mirar anula la protección.
+- No borres ni resumas comentarios o documentación que sigan siendo correctos,
+  aunque sean largos. Añade a lo que hay. Si una frase es falsa, corrige solo
+  esa frase, conserva la intención original y dilo en el PR.
 - Al añadir código que otro podría creer sobrante, explica el motivo junto a
   él y añádelo a código delicado.
 

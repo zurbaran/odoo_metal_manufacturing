@@ -24,8 +24,8 @@ class ProductBlueprintFormulaName(models.Model):
       - `fill_color` y `font_size`: Estilo visual detectado para esa fórmula.
 
     Este modelo se alimenta automáticamente durante el análisis del SVG, y
-    posteriormente se usa como referencia al configurar las cotas en
-    `product.blueprint.formula`. No interviene en el cálculo de precios.
+    posteriormente se usa como referencia al configurar las fórmulas de medida
+    (cotas) en `product.blueprint.formula`. No interviene en el cálculo de precios.
     """
 
     _name = "product.blueprint.formula.name"
