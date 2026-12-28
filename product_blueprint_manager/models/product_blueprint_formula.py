@@ -227,8 +227,13 @@ class ProductBlueprintFormula(models.Model):
         Lógica:
           - Llama a _get_available_formula_names_domain para obtener las
             etiquetas que todavía no han sido utilizadas en este plano.
-          - Devuelve un dominio dinámico usado por el cliente web de Odoo
-            para filtrar las opciones del Many2one 'name'.
+          - Devuelve un dominio dinámico pensado para que el cliente web de
+            Odoo filtre las opciones del Many2one 'name'.
+
+        Aviso para Odoo 19: el resultado de un onchange solo atiende a
+        ``value`` y ``warning``, así que ese dominio ya no se aplica. Quien filtra las etiquetas es el campo ``available_name_ids``
+        junto con el ``domain`` de ``name`` en views/product_views.xml.
+        No retirar ese campo pensando que este método lo sustituye.
         """
         if self.blueprint_id:
             domain = self._get_available_formula_names_domain(self.blueprint_id)

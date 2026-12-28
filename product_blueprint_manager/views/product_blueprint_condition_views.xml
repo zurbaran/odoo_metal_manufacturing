@@ -3,7 +3,7 @@
     Qué hace: define el formulario, la lista y la acción de las condiciones de
     plano (product.blueprint.condition).
     NOTA: la acción usa view_mode "tree,form" mientras el resto de acciones usa
-    "list,form". En Odoo 19 conviene verificar que "tree" se resuelve bien.
+    "list,form". Odoo 19 no reconoce "tree", por lo que falla al abrirse. Ningún menú la usa. No copiarla como ejemplo.
 -->
 <odoo>
     <!--
@@ -70,7 +70,9 @@
     </record>
 
     <!--
-        Acción de ventana: entrada de menú para gestionar las condiciones.
+        Acción de ventana para gestionar las condiciones. Se pensó como entrada
+        de menú, pero ningún menú la usa: se editan en la ficha del producto
+        (views/product_views.xml).
 
         Abre el modelo `product.blueprint.condition` en modo lista+formulario
         y muestra un texto de ayuda explicando el propósito funcional.

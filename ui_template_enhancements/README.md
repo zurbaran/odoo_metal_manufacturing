@@ -23,8 +23,8 @@ El propósito de este módulo es **optimizar la experiencia visual** de plantill
 
 El módulo incluye ajustes en:
 
-- Reportes PDF (`sale.order`, `account.move`, `hr.expense`)
-- Correos y plantillas QWeb (`mail.notification`, `reset_password_email`, etc.)
+- Reportes PDF (`sale.order`, `account.move`) y formato de papel de otros documentos
+- Correos y plantillas QWeb (notificaciones de `mail`, resumen de `digest`, aviso de gastos sin usuario de `hr_expense`, `reset_password_email`, etc.)
 - Interfaces públicas (login, portal, sidebar)
 - Mensajes genéricos de marca, correos y branding visual
 

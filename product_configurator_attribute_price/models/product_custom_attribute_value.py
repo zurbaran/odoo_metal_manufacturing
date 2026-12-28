@@ -42,6 +42,14 @@ clase de herencia vacía sobre ``product.attribute.custom.value``:
 Actualmente, este archivo no introduce cambios funcionales: solo declara
 la herencia del modelo estándar para dejar preparado el punto de apoyo
 para futuras ampliaciones y para documentar explícitamente su propósito.
+
+Quién usa la medida
+-------------------
+
+``custom_value`` se lee en ``sale_order_line.py`` de este módulo para el
+precio y en el de ``product_blueprint_manager`` para las cotas. Cada módulo la
+convierte a número por su cuenta, así que una validación nueva debe probarse
+en ambos.
 """
 
 from odoo import models  # Importamos el componente base para declarar modelos Odoo

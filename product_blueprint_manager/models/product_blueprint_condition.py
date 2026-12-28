@@ -78,6 +78,12 @@ class ProductBlueprintCondition(models.Model):
 
         Si no hay plano o producto, vacía atributo y valores y bloquea la
         selección hasta que se elija un plano válido.
+
+        Aviso para Odoo 19: el resultado de un onchange solo atiende a
+        ``value`` y ``warning``. El ``domain`` que se devuelve aquí expresa esa
+        intención, pero no filtra. Hoy el formulario deja elegir atributos que
+        el producto no tiene. Vaciar los campos sí funciona. Para limitar la
+        selección hay que usar el atributo ``domain`` de la vista.
         """
         # Si hay blueprint y producto, limitar los atributos
         # al conjunto de atributos configurados en la plantilla
@@ -113,7 +119,12 @@ class ProductBlueprintCondition(models.Model):
 
     @api.onchange("attribute_id")
     def _onchange_attribute_id(self):
-        """Al cambiar el atributo, limita los valores a los de ese atributo."""
+        """Al cambiar el atributo, limita los valores a los de ese atributo.
+
+        En Odoo 19 ese límite lo aplica el ``domain`` de ``value_ids`` en las
+        vistas, porque se ignora el que se devuelve aquí. Vaciar los valores al
+        quitar el atributo sí funciona.
+        """
         # Limita valores solo a los del atributo seleccionado
         # para evitar mezclar valores de otros atributos.
         if self.attribute_id:

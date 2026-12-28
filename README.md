@@ -27,8 +27,9 @@ planos desde cero sigue el [ejemplo reproducible](docs/TESTING.md).
 | --- | --- |
 | Seguir un pedido hasta taller o reproducir un flujo contable | [Recorridos](docs/WORKFLOWS.md) y [glosario](docs/GLOSSARY.md) |
 | Saber qué conservar antes de editar | [Funcionalidades, reglas, invariantes, código y pruebas](docs/TRACEABILITY.md) |
+| Borrar o simplificar algo | [Código delicado](docs/CODIGO_DELICADO.md) e [inventario de piezas](docs/INVENTARIO_DEL_CODIGO.md) |
 | Buscar un archivo, campo o integración | [Índice técnico](docs/INDICE_DEL_CODIGO.md), [arquitectura](docs/ARCHITECTURE.md) y [datos e interfaces](docs/DATA_MODEL.md) |
-| Preparar y revisar un PR | [Contribuciones](CONTRIBUTING.md), [agentes de IA](AGENTS.md) y [decisión documental](docs/adr/0001-trazabilidad.md) |
+| Preparar y revisar un PR | [Contribuciones](CONTRIBUTING.md), [agentes de IA](AGENTS.md) y decisiones sobre [trazabilidad](docs/adr/0001-trazabilidad.md) e [inventario](docs/adr/0002-inventario-del-codigo.md) |
 | Verificar o actualizar | [Pruebas](docs/TESTING.md), [límites conocidos](docs/KNOWN_ISSUES.md), [migraciones](docs/MIGRATIONS.md) e [historial](CHANGELOG.md) |
 
 ## Validación

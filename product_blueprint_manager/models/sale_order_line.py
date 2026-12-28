@@ -51,6 +51,9 @@ class SaleOrderLine(models.Model):
 
     # Último adjunto SVG generado y evaluado para la línea (no es necesario
     # para el flujo, pero puede ser útil para inspección/debug).
+    # Ese era su propósito. Hoy ningún código del repositorio escribe ni lee este campo: el adjunto se
+    # localiza por nombre en _get_evaluated_blueprint. Es una columna de la base
+    # de datos, así que retirarla exige comprobar antes los datos existentes.
     blueprint_attachment_id = fields.Many2one("ir.attachment")
 
     @api.depends(
@@ -79,6 +82,9 @@ class SaleOrderLine(models.Model):
           - aria-label / aria-text
           - descendientes
         y limpia llaves '{{ }}' para quedarse con el nombre de la variable.
+
+        Debe usar el mismo orden que ``_extract_formula_name_from_node`` de
+        ``product.blueprint``, que registra la etiqueta al subir el plano.
         """
         candidates = [
             elem.text,
@@ -179,6 +185,7 @@ class SaleOrderLine(models.Model):
             # Todos los <text> del plano. Los de fórmula se omiten en el bucle siguiente.
             text_nodes = root.xpath(".//svg:text", namespaces=nsmap)
             # Conjunto de ids de fórmulas (no se usa; se conserva del original).
+            # El bucle siguiente reconoce las fórmulas por su clase.
             formula_ids = {e.get("id") for e in elements}  # noqa: F841
             # Lista de tamaños de letra encontrados en los textos normales.
             size_values = []

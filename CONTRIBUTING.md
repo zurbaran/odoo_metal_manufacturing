@@ -19,7 +19,10 @@ esta rama usa una base 19.0. Evalúa cada adaptación a otra versión aparte.
    libre. Enlaza cada símbolo Python por su nombre exacto al archivo que lo
    define. Si falta prueba, usa la línea `- Brecha documentada:` seguida de
    un caso concreto y su resultado esperado. No recicles IDs retirados.
-4. Si cambia un manifiesto, ejecuta `python3 tools/check_docs.py --write`.
+4. Si cambia un manifiesto, un campo, un método, una vista o una prueba,
+   ejecuta `python3 tools/check_docs.py`. Revisa las piezas que faltan y
+   después usa `python3 tools/check_docs.py --write`. Explica cada retirada en
+   el PR. Consulta antes el [código delicado](docs/CODIGO_DELICADO.md).
    Para N43 edita los fragmentos en [readme](account_reconcile_n43_beneficiary/readme/).
    Mantén la documentación generada con los hooks del repositorio.
 5. Ejecuta las [pruebas de referencia y finales](docs/TESTING.md). Comprueba

@@ -12,6 +12,11 @@
   anterior de pylint-odoo no reconocía Odoo 19 y no informaba de ningún aviso.
 - Los mensajes de error de nóminas, planos y piezas de altura a medida pasan por
   el sistema de traducción. Seis reglas más de la OCA bloquean en CI.
+- Se añade una guía de código delicado y un inventario de piezas que CI compara
+  para que no desaparezcan campos, métodos, vistas o pruebas sin que se vea.
+- Se corrige documentación errónea: el ejemplo de etiqueta SVG del README de
+  planos, los filtros por `onchange` que Odoo 19 ignora, el papel de los planos
+  y el alcance del grupo de usuarios de planos.
 - Planos: dos cotas con el mismo nombre y fórmulas distintas conservan cada una
   su valor. Antes ambas mostraban el de la última. Una cota sin fórmula propia
   y con varias posibles bloquea la impresión.

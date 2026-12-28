@@ -37,7 +37,7 @@ class StockMove(models.Model):
         # Revisa cada movimiento; los que no cumplen las condiciones se saltan con 'continue'.
         for move in self:
             if (
-                # Descarta: movimientos sin OF padre, hechos o cancelados, ya reservados (picked) o con cantidad nula.
+                # Descarta: movimientos sin OF padre, hechos o cancelados, marcados como recogidos (picked) o con cantidad nula.
                 not move.raw_material_production_id
                 or move.state in ("done", "cancel")
                 or move.picked

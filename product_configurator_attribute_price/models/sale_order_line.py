@@ -35,6 +35,10 @@ class SaleOrderLine(models.Model):
         The native method decides whether a price is still computed or has been
         manually overridden. Formula application lives in ``_reset_price_unit``
         so manual prices remain untouched.
+
+        No borrar por contener solo ``super()``: Odoo suma las dependencias de
+        ``@api.depends`` de cada extensión. Sin este método, cambiar una medida
+        personalizada dejaría de recalcular el precio.
         """
         super()._compute_price_unit()
 

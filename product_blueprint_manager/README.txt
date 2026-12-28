@@ -80,26 +80,37 @@ Para que una fórmula se aplique a un nodo en el SVG, este debe:
 1. Tener la clase CSS ``odoo-formula``.
 2. Tener algún texto o etiqueta que identifique el nombre de la fórmula.
 
-El motor intenta extraer el nombre de:
+El motor toma el primer valor no vacío, en este orden:
 
-* ``aria-label``
-* ``aria-text``
-* El texto del propio nodo o de sus descendientes
+1. El texto del propio nodo.
+2. ``aria-label`` del nodo.
+3. ``aria-text`` del nodo.
+4. El texto y los atributos anteriores de sus descendientes.
+
+Se quitan las llaves ``{{ }}``. El nodo necesita además un ``id``: sin él,
+la etiqueta no se registra.
 
 La práctica recomendada es utilizar:
 
 * ``class="odoo-formula"``
-* ``aria-label="NombreFormula"``
+* ``id`` único dentro del SVG
+* El nombre de la fórmula como texto del nodo, o ``aria-label="NombreFormula"``
+  si el nodo no tiene texto, por ejemplo un ``<path>``
 
-Ejemplo::
+Ejemplo con el nombre como texto::
 
-    <text x="100" y="50" font-size="12" fill="#000000"
+    <text id="cota_ancho" x="100" y="50" font-size="12" fill="#000000"
+          class="odoo-formula">{{AnchoCalculado}}</text>
+
+Ejemplo con ``aria-label``, sin texto en el nodo::
+
+    <text id="cota_ancho" x="100" y="50" font-size="12" fill="#000000"
           class="odoo-formula"
-          aria-label="AnchoCalculado">
-      0
-    </text>
+          aria-label="AnchoCalculado"></text>
 
-El valor ``0`` será reemplazado por el resultado evaluado.
+En ambos casos el nodo será reemplazado por el resultado evaluado. No escribir un valor
+provisional como ``0``: se registraría una etiqueta llamada ``0`` aunque
+exista ``aria-label``.
 
 El estilo visual será conservado o puede configurarse manualmente en Odoo.
 
@@ -116,15 +127,17 @@ En la ficha del producto, en la pestaña ``Planos y Fórmulas``:
 * Selecciona el plano SVG.
 * Añade una fórmula indicando:
 
-  * Etiqueta de fórmula. Debe coincidir con el nombre que se extrae del SVG,
-    idealmente ``aria-label``.
+  * Etiqueta de fórmula. Debe coincidir con el nombre que se extrae del SVG
+    (texto del nodo o ``aria-label``). Se elige en una lista con esos nombres.
   * Expresión matemática. Usa los nombres de variables definidos por los
     atributos, por ejemplo ``mmA``, ``mmB`` o ``mmAltura``.
-  * Condiciones opcionales. Permiten mostrar el plano solo cuando se cumple un
-    criterio concreto, por ejemplo un valor de ``TipoVidrio``.
   * Color y tamaño de fuente. Son opcionales; cuando es posible se detectan del
     SVG original, pero pueden editarse manualmente para corregir o unificar el
     estilo.
+
+Condiciones opcionales. Permiten mostrar el plano solo cuando se cumple un
+criterio concreto, por ejemplo un valor de ``TipoVidrio``. Se definen en el
+plano, no en cada fórmula.
 
 Las variables se construyen a partir de:
 
@@ -158,8 +171,8 @@ Flujo de trabajo completo
 ----------------------
 
 * En Inkscape o similar, usa texto donde quieras un valor dinámico.
-* Asegúrate de que cada texto tenga ``class="odoo-formula"`` y, de forma
-  preferente, ``aria-label`` con el nombre de la fórmula.
+* Asegúrate de que cada texto tenga ``class="odoo-formula"``, un ``id`` y el
+  nombre de la fórmula como contenido, o en ``aria-label`` si no tiene texto.
 * Evita estilos excesivos: tamaños de fuente muy grandes o transformaciones
   complejas pueden dificultar el renderizado.
 

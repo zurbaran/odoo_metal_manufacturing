@@ -22,10 +22,13 @@ generadas de descripción quedan fuera del inventario de código.
 | `MIGRATION_AUDIT_19.md` | Auditoría histórica de la migración. |
 | `README.md` | Punto de entrada, instalación e índice de guías. |
 | `AGENTS.md` | Procedimiento para los agentes que modifiquen la rama. |
+| `CLAUDE.md` | Hace que Claude Code cargue AGENTS.md. |
 | `CONTRIBUTING.md` | Preparación, pruebas y revisión de cambios. |
 | `SECURITY.md` | Límites de confianza y comunicación privada de incidencias. |
 | `CHANGELOG.md` | Cambios relevantes y compatibilidad. |
-| `tools/check_docs.py` | Inventario de manifiestos, enlaces y símbolos de trazabilidad. |
+| `tools/check_docs.py` | Inventario de manifiestos y de piezas del código, enlaces y símbolos de trazabilidad. Con `--write` regenera los inventarios. |
+| `tools/code_inventory.py` | Genera el inventario de piezas del código y explica las diferencias. |
+| `tools/test_code_inventory.py` | Pruebas de que el inventario detecta piezas retiradas. |
 | `tools/test_formula_engine.py` | Pruebas del motor sin Odoo. |
 | `eslint.config.cjs` | Configuración de ESLint para el JavaScript del repositorio (modo script, ES2024, globales de Odoo). |
 
@@ -65,7 +68,7 @@ generadas de descripción quedan fuera del inventario de código.
 | `product_blueprint_manager/models/sale_order_line.py` | Planos SVG evaluados para las líneas de pedido de venta. |
 | `product_blueprint_manager/pyproject.toml` | Configuración de empaquetado PEP 517. |
 | `product_blueprint_manager/reports/purchase_order_report.xml` | Planos de compra por línea del pedido de venta. |
-| `product_blueprint_manager/reports/report_paperformat.xml` | Declara el formato A4 vertical, márgenes y resolución de los planos. |
+| `product_blueprint_manager/reports/report_paperformat.xml` | Declara el formato A4 vertical, márgenes y resolución de los planos. Ninguna acción del módulo lo asigna. |
 | `product_blueprint_manager/reports/sale_order_report.xml` | Planos de fabricación desde el pedido o una orden de fabricación. |
 | `product_blueprint_manager/security/ir.model.access.csv` | Acceso de lectura para usuarios de planos y completo para gestores. |
 | `product_blueprint_manager/security/product_blueprint_security.xml` | Define grupos, privilegios y reglas de compañía para planos y fórmulas. |
@@ -127,7 +130,7 @@ generadas de descripción quedan fuera del inventario de código.
 | `mrp_production_child_sale_info/models/stock_move.py` | Extensión de stock.move: propaga la línea de venta de la OF padre a sus componentes y gestiona piezas de altura a medida. |
 | `mrp_production_child_sale_info/models/stock_rule.py` | Extensión de stock.rule: agrupa y busca OF por línea de venta y detecta piezas de altura a medida. |
 | `mrp_production_child_sale_info/pyproject.toml` | Configuración de empaquetado del módulo (PEP 517/518). |
-| `mrp_production_child_sale_info/tests/__init__.py` | Paquete de tests: el archivo test_sale_propagation.py se descubre automáticamente. |
+| `mrp_production_child_sale_info/tests/__init__.py` | Importa test_sale_propagation. Odoo solo ejecuta las pruebas importadas aquí. |
 | `mrp_production_child_sale_info/tests/test_sale_propagation.py` | Tests del módulo mrp_production_child_sale_info: propagación de la venta a OF hijas, referencias y compras. |
 | `mrp_production_child_sale_info/views/product_attribute.xml` | Vista heredada de product.attribute (formulario). Añade el campo mrp_cut_height |
 

@@ -3,6 +3,7 @@
 from . import models
 
 
+# Lo usan __manifest__.py (por su nombre) y la migración 19.0.1.0.7, que lo importa.
 # Hook de instalación: marca el atributo 'Altura' como atributo de corte a medida (mrp_cut_height=True).
 def post_init_hook(env):
     """Se ejecuta al instalar o migrar. Busca el atributo 'Altura' incluyendo archivados (active_test=False) y sin traducir (lang=None), y activa su marca de corte a medida."""
