@@ -511,6 +511,8 @@ clase TestPayrollPartner
   método _slip(self, structure=None, **values)
   método _line(self, slip, rule)
   método test_posting_preserves_employee_authority_and_fiscal_tags(self)
+  método test_base_tags_exclude_refund_repartition(self)
+  método test_social_security_without_tax_keeps_authority(self)
   método test_credit_note_reverses_amounts_and_keeps_partners(self)
   método test_465_current_also_uses_employee_not_register(self)
   método test_other_accounts_delegate_to_oca(self)
