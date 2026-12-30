@@ -32,6 +32,8 @@ Este módulo mejora la contabilización automática de nóminas:
 * Identifica al empleado en las bases salariales sujetas a retención (640).
 * Normaliza las etiquetas fiscales Many2many generadas por
   OCA payroll_account.
+* Descarta en la base las etiquetas exclusivas de rectificativa, que OCA
+  añade junto a las de factura.
 * Protege la confirmación de nóminas de formación en alternancia,
   calculando jornadas y reglas salariales cuando sea necesario.
 * Valida las fechas, la empresa, el contrato y las reglas aplicables
@@ -41,7 +43,9 @@ Este módulo mejora la contabilización automática de nóminas:
 El PR de OCA ya asigna el empleado a cuentas ``liability_current`` y
 ``asset_receivable``. Esta extensión mantiene las reglas españolas adicionales:
 empleado obligatorio en 465 (también ``liability_payable``) y bases 640 con
-retención, y contacto del registro de contribución en 475100/476000.
+retención, y contacto del registro de contribución en 475100/476000. Las
+retenciones con impuesto llevan al empleado, para que el modelo 111 cuente
+bien los perceptores, pero siguen exigiendo un registro válido.
 
 Configuración
 -------------

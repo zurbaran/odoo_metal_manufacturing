@@ -78,6 +78,8 @@ a muchos métodos por su nombre, desde una vista, un decorador o el manifiesto.
 | `except UserError` con aviso | Permite seguir en el formulario mientras se configura la compañía. | El formulario se bloquearía. |
 | `with_company` en [hr_payslip](../payroll_account_employee_partner/models/hr_payslip.py) | Las cuentas dependen de la compañía de la nómina, no de la activa. | Asientos con cuentas de otra empresa. |
 | Conversión de etiquetas en [_get_tax_details](../payroll_account_employee_partner/models/hr_payslip.py) | OCA puede devolver registros donde Odoo espera comandos. | Se perderían etiquetas fiscales del asiento. |
+| Descarte de etiquetas de rectificativa en [_get_tax_details](../payroll_account_employee_partner/models/hr_payslip.py) | OCA busca las etiquetas de la base sin filtrar el tipo de documento. | Cada nómina llevaría a la vez `+mod111[02]` y `-mod111[02]`. |
+| Retención con contacto del empleado en [_get_partner_id](../payroll_account_employee_partner/models/hr_payslip_line.py) | El modelo 111 cuenta como perceptores los contactos distintos de base y cuota. | La AEAT contaría como un perceptor más. |
 | `compute_sheet()` antes de validar, con `without_compute_sheet=True` después | Se valida un cálculo reciente y OCA contabiliza ese mismo. Los abonos y el ajuste de OCA conservan sus líneas. | Se contabilizarían importes antiguos o distintos de los validados. |
 | Índice único además de la búsqueda de duplicados | La búsqueda no cubre dos confirmaciones simultáneas. | Podrían contabilizarse dos nóminas iguales. |
 | Comprobación del año en [policy](../payroll_account_employee_partner/models/policy.py) | Las reglas solo se revisaron para 2026. | No ampliar el año sin revisión laboral. |

@@ -22,6 +22,8 @@
   y con varias posibles bloquea la impresión.
 - Nóminas de alternancia: se recalculan al confirmar. Antes se contabilizaba el
   cálculo anterior aunque hubieran cambiado las reglas.
+- Nóminas: la base lleva solo la etiqueta fiscal de factura y la retención de
+  IRPF lleva al empleado. Antes el modelo 111 sumaba a la AEAT como perceptor.
 - Se refuerzan los límites y el acceso del evaluador de fórmulas.
 - No cambian los manifiestos ni los datos de instalación. Estos cambios
   no requieren una migración de datos.

@@ -168,10 +168,10 @@ y [qué queda sin verificar](KNOWN_ISSUES.md).
 
 ### FUNC-NOM-01 · Contacto contable
 
-- **BR-NOM-01** En el haber las autoridades usan código exacto y registro. Para empleado y sueldo se aplican prefijos y condiciones de cuenta o impuestos.
+- **BR-NOM-01** En el haber las autoridades usan código exacto y registro. Para empleado y sueldo se aplican prefijos y condiciones de cuenta o impuestos. Las retenciones con impuesto exigen registro pero llevan al empleado, para que el modelo 111 cuente bien los perceptores.
 - **INV-NOM-01** Se exige contacto en los casos gestionados. Otras cuentas delegan en OCA.
 - Código en [_get_partner_id](../payroll_account_employee_partner/models/hr_payslip_line.py), [accounts](../payroll_account_employee_partner/models/policy.py).
-- Pruebas en [test_missing_employee_contact_is_rejected](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_authority_accounts_require_valid_register](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_other_accounts_delegate_to_oca](../payroll_account_employee_partner/tests/test_payroll_partner.py).
+- Pruebas en [test_social_security_without_tax_keeps_authority](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_missing_employee_contact_is_rejected](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_authority_accounts_require_valid_register](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_other_accounts_delegate_to_oca](../payroll_account_employee_partner/tests/test_payroll_partner.py).
 
 ### FUNC-NOM-02 · Confirmación
 
@@ -182,10 +182,10 @@ y [qué queda sin verificar](KNOWN_ISSUES.md).
 
 ### FUNC-NOM-03 · Etiquetas
 
-- **BR-NOM-03** Trabajar en la compañía de la nómina y convertir colecciones de etiquetas a comandos relacionales.
+- **BR-NOM-03** Trabajar en la compañía de la nómina y convertir colecciones de etiquetas a comandos relacionales. Descartar de la base las etiquetas exclusivas de rectificativa.
 - **INV-NOM-03** Conservar impuestos, etiquetas y contactos al contabilizar. El abono invierte importes.
 - Código en [_get_tax_details](../payroll_account_employee_partner/models/hr_payslip.py).
-- Pruebas en [test_posting_preserves_employee_authority_and_fiscal_tags](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_credit_note_reverses_amounts_and_keeps_partners](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_posting_uses_payslip_company_for_property_accounts](../payroll_account_employee_partner/tests/test_payroll_partner.py).
+- Pruebas en [test_base_tags_exclude_refund_repartition](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_posting_preserves_employee_authority_and_fiscal_tags](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_credit_note_reverses_amounts_and_keeps_partners](../payroll_account_employee_partner/tests/test_payroll_partner.py), [test_posting_uses_payslip_company_for_property_accounts](../payroll_account_employee_partner/tests/test_payroll_partner.py).
 
 ## N43
 

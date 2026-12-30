@@ -25,6 +25,7 @@ class HrPayslip(models.Model):
         """Normalize fiscal tags returned by OCA payroll_account.
 
         Supports both OCA recordsets and valid Odoo Many2many commands.
+        Base tags that only belong to refunds are dropped (BR-NOM-03).
         """
         # En OCA 19 las reglas usan cuentas dependientes de la compañía: se ejecuta en esa compañía.
         # Rules use company-dependent accounts in the OCA 19.0 migration.
@@ -48,6 +49,18 @@ class HrPayslip(models.Model):
             # Ya es un comando ORM válido: se devuelve sin cambios.
             # Already in a supported ORM command format.
             return tax_ids, tags, repartition_id
+
+        # OCA busca las etiquetas de la base sin filtrar por tipo de documento y
+        # añade también las de rectificativa (p. ej. +mod111[02] y -mod111[02]).
+        # Se retiran las exclusivas de rectificativa; los abonos de nómina ya
+        # invierten el importe y OCA usa siempre el reparto de factura en la cuota.
+        taxes = line.with_company(company).salary_rule_id.tax_line_ids.account_tax_id
+        invoice_tags = taxes.invoice_repartition_line_ids.tag_ids
+        refund_base_tags = taxes.refund_repartition_line_ids.filtered(
+            lambda rep: rep.repartition_type == "base"
+        ).tag_ids
+        refund_only = set((refund_base_tags - invoice_tags).ids)
+        tag_ids = [tag_id for tag_id in tag_ids if tag_id not in refund_only]
 
         # Sustituye las etiquetas por un comando (6, 0, ids): reemplaza el conjunto completo.
         return tax_ids, [(6, 0, tag_ids)], repartition_id

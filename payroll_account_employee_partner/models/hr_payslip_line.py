@@ -16,6 +16,7 @@ class HrPayslipLine(models.Model):
         Apply the payslip company's mapping (BR-NOM-01). Exact authority
         credits require a contribution register. Employee payable credits
         and taxable salary debits use prefixes and require a contact.
+        Withholdings with a tax use the employee, like their taxable base.
         Delegate unrelated accounts to OCA.
         """
         self.ensure_one()
@@ -52,8 +53,11 @@ class HrPayslipLine(models.Model):
                     )
                 )
 
-            # Socio del registro (la autoridad).
-            return register.partner_id.id
+            # Las retenciones con impuesto llevan al empleado, como su base: el modelo 111
+            # cuenta los perceptores por los contactos distintos de base y cuota.
+            if not rule.account_tax_id:
+                # Socio del registro (la autoridad).
+                return register.partner_id.id
 
         # Haber a cuenta de empleado (465) de tipo pagable o corriente.
         is_employee_payable = (
@@ -71,7 +75,14 @@ class HrPayslipLine(models.Model):
             not credit_account and code.startswith(tuple(mapping["salary"])) and bool(rule.tax_line_ids)
         )
 
-        if is_employee_payable or is_taxable_salary:
+        # Haber a una cuenta de autoridad con impuesto: retención de IRPF del empleado.
+        is_withholding = (
+            credit_account
+            and code in mapping["authorities"]
+            and bool(rule.account_tax_id)
+        )
+
+        if is_employee_payable or is_taxable_salary or is_withholding:
             # Empleado de la nómina.
             employee = self.slip_id.employee_id
 

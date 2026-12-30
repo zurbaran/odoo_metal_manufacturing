@@ -133,7 +133,7 @@ class TestPayrollPartner(TransactionCase):
         )
 
     def test_posting_preserves_employee_authority_and_fiscal_tags(self):
-        """Al contabilizar, sueldos y neto llevan el contacto del empleado, la retención la autoridad, y las etiquetas fiscales se conservan; el asiento cuadra."""
+        """Al contabilizar, sueldos, neto y retención llevan el contacto del empleado, y las etiquetas fiscales se conservan; el asiento cuadra."""
         slip = self._slip()
         slip.action_payslip_done()
         self.assertEqual(slip.move_id.state, "posted")
@@ -146,12 +146,38 @@ class TestPayrollPartner(TransactionCase):
                 self.employee.work_contact_id,
             )
         tax_line = lines.filtered(lambda row: row.account_id == self.withholding)
-        self.assertEqual(tax_line.partner_id, self.authority)
+        self.assertEqual(tax_line.partner_id, self.employee.work_contact_id)
+        self.assertEqual(
+            len((tax_line | lines.filtered("tax_ids")).partner_id), 1
+        )
         self.assertTrue(tax_line.tax_repartition_line_id)
         base_line = lines.filtered(lambda row: row.account_id == self.expense)
         self.assertIn(self.tag, base_line.tax_tag_ids)
         self.assertIn(self.tax, base_line.tax_ids)
         self.assertAlmostEqual(sum(lines.mapped("balance")), 0)
+
+    def test_base_tags_exclude_refund_repartition(self):
+        """INV-NOM-03. La base lleva solo la etiqueta de factura, también en un abono."""
+        refund_tag = self.tag.copy({"name": "Payroll refund fixture"})
+        self.tax.refund_repartition_line_ids.filtered(
+            lambda rep: rep.repartition_type == "base"
+        ).tag_ids = refund_tag
+        for credit_note in (False, True):
+            slip = self._slip(credit_note=credit_note)
+            slip.action_payslip_done()
+            base_line = slip.move_id.line_ids.filtered("tax_ids")
+            self.assertEqual(base_line.tax_tag_ids, self.tag)
+
+    def test_social_security_without_tax_keeps_authority(self):
+        """BR-NOM-01. Una cuota sin impuesto conserva el contacto del registro."""
+        rule = self._rule(
+            "MIG_SS",
+            account_credit=self.social.id,
+            register_id=self.register.id,
+        )
+        self.assertEqual(
+            self._line(self._slip(), rule)._get_partner_id(True), self.authority.id
+        )
 
     def test_credit_note_reverses_amounts_and_keeps_partners(self):
         """Una nómina rectificativa invierte los importes y mantiene los socios; el asiento cuadra."""
